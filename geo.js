@@ -114,7 +114,7 @@ function build(p) {
 
   // ---------- coat cupboard under the top of the flight ----------
   // 73 wide (the stair width), p.cupL long, doors in its end face at the far post, towards the entrance door.
-  const XE = 286.5, CX0 = XE - p.cupL, CW = 73, dT = 1.9, th = 1.8;
+  const XE = 286.5, CX0 = XE - p.cupL, CW = 73, dT = 1.9, th = 2.2;
   const ci = `Coat cupboard under the stair · ${CW} cm wide × ${p.cupL} cm deep · opens towards the entrance door`;
   add('Cupboard panel (room side)', 'cupboard', prism([[CX0, 0], [XE, 0], [XE, zs(XE)], [CX0, zs(CX0)]], 'xz', CW - th, CW), ci);
   add('Cupboard base', 'cupboard', box(CX0, XE, 0, CW - th, 0, 10), ci);
@@ -178,7 +178,7 @@ function build(p) {
     const xd = xs(h), bf = r === 0 && p.baseDoors ? FY - 4.4 : FY;
     if (deepOn && xd < dlim - 5) {
       if (xd > L0) add('Shelf', 'shelf', box(L0, xd, yS, bf, h, h + th), `${(FY - yS).toFixed(0)} cm usable, beside the flight`);
-      add('Deep shelf (under stair)', 'shelf', box(xd, dlim, yDeep, bf, h, h + th), `${p.deep} cm deep under the flight`);
+      add('Deep shelf (under stair)', 'shelf', box(xd, dlim, yDeep, bf, h, h + th), `${p.deep} cm deep under the flight · 22 mm board`);
       add('Shelf', 'shelf', box(dlim, L1, yS, bf, h, h + th), `In front of the coat cupboard · ${(FY - yS).toFixed(0)} cm usable`);
     } else add('Shelf', 'shelf', box(L0, L1, yS, bf, h, h + th), `${(FY - yS).toFixed(0)} cm usable`);
     // row above this board
