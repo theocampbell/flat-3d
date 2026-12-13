@@ -259,18 +259,18 @@ function build(p) {
   Wl('Wall (bathroom)', 380, 425, 998, 1170);
   Wl('Wall (bathroom, step)', 412, 457, 1170, 1375);
   [[457, 475], [505, 548], [617, 733], [852, 1035]].forEach(([a, b]) => Wl('Façade (courtyard)', a, b, 1330, 1375));
-  [[475, 505, 195, 225], [548, 617, 110, 230], [733, 852, 95, 245]].forEach(([a, b, lo, hi]) => { Wl('Façade (courtyard)', a, b, 1330, 1375, 0, lo); Wl('Façade (courtyard)', a, b, 1330, 1375, hi, FH); });
+  [[475, 505, 195, 225], [548, 617, 105, 258], [733, 852, 95, 245]].forEach(([a, b, lo, hi]) => { Wl('Façade (courtyard)', a, b, 1330, 1375, 0, lo); Wl('Façade (courtyard)', a, b, 1330, 1375, hi, FH); });
   Wl('Partition (bedroom 2)', 657, 669, 745, 820); Wl('Partition (bedroom 2)', 657, 669, 905, 1330); Wl('Partition (bedroom 2)', 657, 669, 820, 905, 204, FH);
   Wl('Party wall (mitoyen)', 992, 1035, 700, 1375);
 
   // ---------- bathroom (old kitchen + WC), from the sketch ----------
   const bxL = X(657), bxR = X(425), bxJ = X(457), byT = Y(998), byJ = Y(1170), byF = Y(1330);   // inner faces
   const TT = 0.8, TH = 240;                                     // tile skin thickness, tiled height
-  const tile = (n, b, g = 'tile') => add(n, g, b, '10 × 10 cm glazed tiles, a row of relief tiles at 2.00–2.10 m');
+  const tile = (n, b, g = 'tile') => add(n, g, b, '10 × 10 cm glazed tiles, a row of relief tiles at 1.70–1.80 m (shoulder height)');
   add('Bathroom floor', 'tilefloor', box(bxL, bxR, byJ, byT, 0, 0.4), '30 cm floor tiles');
   add('Bathroom floor', 'tilefloor', box(bxL, bxJ, byF, byJ, 0, 0.4), '30 cm floor tiles');
-  { const wins = [[X(617), X(548), 110, 230], [X(505), X(475), 195, 225]].sort((a, b) => a[0] - b[0]); let x = bxL;
-    wins.forEach(([a, b, lo, hi]) => { tile('Tiles – window wall', box(x, a, byF, byF + TT, 0, TH)); tile('Tiles – window wall', box(a, b, byF, byF + TT, 0, lo)); tile('Tiles – window wall', box(a, b, byF, byF + TT, hi, TH)); x = b; });
+  { const wins = [[X(617), X(548), 105, 258], [X(505), X(475), 195, 225]].sort((a, b) => a[0] - b[0]); let x = bxL;
+    wins.forEach(([a, b, lo, hi]) => { tile('Tiles – window wall', box(x, a, byF, byF + TT, 0, TH)); tile('Tiles – window wall', box(a, b, byF, byF + TT, 0, lo)); if (hi < TH) tile('Tiles – window wall', box(a, b, byF, byF + TT, hi, TH)); x = b; });
     tile('Tiles – window wall', box(x, bxJ - TT, byF, byF + TT, 0, TH)); }
   tile('Tiles – shower wall', box(bxJ - TT, bxJ, byF + TT, byJ, 0, TH));
   // bath across the window wall, wall to wall, tiled front with the patterned band
