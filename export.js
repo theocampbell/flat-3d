@@ -1,6 +1,6 @@
 const fs = require('fs'); const { build } = require('./geo.js');
 const r = build();
-const cols = { flat: [0.89,0.89,0.86], bath: [0.98,0.98,0.98], tile: [0.95,0.94,0.9], tileFix: [0.95,0.94,0.9], tileApron: [0.95,0.94,0.9], tilefloor: [0.91,0.9,0.87], kitchen: [0.95,0.94,0.91], splash: [0.87,0.91,0.89], passage: [1,0.31,0], facade: [0.83,0.84,0.85], cupboard: [0.89,0.86,0.8], coats: [0.33,0.38,0.43], door: [0.55,0.42,0.29], stair: [0.73,0.52,0.31], shelf: [0.85,0.64,0.42], steel: [1,0.31,0], slab: [0.73,0.74,0.76], walls: [0.83,0.84,0.85], context: [0.6,0.62,0.65] };
+const cols = { baby: [0.95,0.78,0.65], flat: [0.89,0.89,0.86], bath: [0.98,0.98,0.98], tile: [0.95,0.94,0.9], tileFix: [0.95,0.94,0.9], tileApron: [0.95,0.94,0.9], tilefloor: [0.91,0.9,0.87], kitchen: [0.95,0.94,0.91], splash: [0.87,0.91,0.89], passage: [1,0.31,0], facade: [0.83,0.84,0.85], cupboard: [0.89,0.86,0.8], coats: [0.33,0.38,0.43], door: [0.55,0.42,0.29], stair: [0.73,0.52,0.31], shelf: [0.85,0.64,0.42], steel: [1,0.31,0], slab: [0.73,0.74,0.76], walls: [0.83,0.84,0.85], context: [0.6,0.62,0.65] };
 let obj = '# Flat 3D - stair 5th-6th floor, variant 15 risers / 2 posts, with bookshelf\n# units: metres. X along load-bearing wall from party wall, Y up, Z into the room\nmtllib flat_3d.mtl\n';
 let vi = 1, n = {};
 for (const p of r.parts) {

@@ -238,6 +238,28 @@ function build(p) {
   const allLevels = [levels], bws = rows.map(rw => rw.P.length + 1), bw = cwid;
   add('Under-stair storage (open to the cupboard)', 'cupboard', box(L0, CX0, 0, 0.6, 0, 1), `Open space behind the deep shelves, about ${(yDeep - 1.2).toFixed(0)} cm deep, reached from the coat cupboard`);
   const clear = D0 - (XE + dT);
+  // ---------- a little one playing hide and seek in the space under the stair, behind the cupboard ----------
+  { const bx = CX0 - 30, by = 19, skin = 0xf2c7a5, suit = 0x8fc1d9, i = 'Hide-and-seek champion';
+    const cyl = (cx, cy, r, z0, z1, n = 14) => prism(Array.from({ length: n }, (_, k) => [cx + r * Math.cos(-k * 2 * Math.PI / n), cy + r * Math.sin(-k * 2 * Math.PI / n)]), 'xy', z0, z1);
+    add('Baby', 'baby', box(bx - 6, bx + 6, by - 8, by + 8, 2, 25), i, suit);                 // onesie
+    add('Baby', 'baby', box(bx + 2, bx + 19, by - 7, by - 1.5, 0, 8), i, suit);               // legs
+    add('Baby', 'baby', box(bx + 2, bx + 19, by + 1.5, by + 7, 0, 8), i, suit);
+    add('Baby', 'baby', box(bx + 19, bx + 22, by - 7, by - 1.5, 0, 6), i, skin);              // feet
+    add('Baby', 'baby', box(bx + 19, bx + 22, by + 1.5, by + 7, 0, 6), i, skin);
+    add('Baby', 'baby', box(bx, bx + 12, by - 11, by - 8, 13, 21), i, suit);                  // arms
+    add('Baby', 'baby', box(bx, bx + 12, by + 8, by + 11, 13, 21), i, suit);
+    add('Baby', 'baby', box(bx + 12, bx + 15, by - 11, by - 8, 13, 19), i, skin);             // hands
+    add('Baby', 'baby', box(bx + 12, bx + 15, by + 8, by + 11, 13, 19), i, skin);
+    add('Baby', 'baby', cyl(bx, by, 4, 25, 28), i, skin);                                     // neck
+    add('Baby', 'baby', cyl(bx, by, 6.5, 27, 30), i, skin);                                   // head, layered
+    add('Baby', 'baby', cyl(bx, by, 8, 30, 38), i, skin);
+    add('Baby', 'baby', cyl(bx, by, 6.5, 38, 41), i, skin);
+    add('Baby', 'baby', cyl(bx - 1, by, 4, 41, 42.5), i, 0x9a6b45);                           // a tuft of hair
+    add('Baby', 'baby', box(bx + 7.6, bx + 8.4, by - 4, by - 2, 33.5, 35.5), i, 0x2a2a2a);   // eyes
+    add('Baby', 'baby', box(bx + 7.6, bx + 8.4, by + 2, by + 4, 33.5, 35.5), i, 0x2a2a2a);
+    add('Baby', 'baby', box(bx + 7.5, bx + 8.3, by - 2, by + 2, 30.5, 31.5), i, 0xc86a6a);   // smile
+  }
+
   // =====================================================================
   // ---------- rest of the flat (walls from the surveyed plan) ----------
   // plan pixels -> world cm: x = (992 - px) / s, y = (700 - py) / s
