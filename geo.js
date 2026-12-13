@@ -292,7 +292,7 @@ function build(p) {
   add('Bath mixer', 'bath', box(sx - 6, sx, sy - 15, sy + 15, 72, 77), 'Bath and shower mixer', blk);
   add('Bath spout', 'bath', box(sx - 14, sx, sy - 1, sy + 1, 64, 66), 'Bath spout', blk);
   // low tiled boxing along the left wall with a ledge on top, the vanity in front of it
-  const lx0 = bxL + TT, lx1 = lx0 + 10, wood = 0xd8b48a, vy0 = bb1, vy1 = byT, LH = 120;
+  const lx0 = bxL + TT, lx1 = lx0 + 10, wood = 0xd8b48a, vy0 = bb1, vy1 = byT, LH = 110;
   // left wall tiled around the bath, up to the low wall
   tile('Tiles – left wall (bath)', box(bxL, bxL + TT, byF, vy0 + 10, 0, TH));
   // low wall at the bath end and the boxing behind the sink: same height, 1 tile deep, 3 tiles above the vanity top
@@ -313,10 +313,10 @@ function build(p) {
   const bcy = (vy0 + 10 + vy1 - 62) / 2;
   add('Basin', 'bath', box(lx1 + 6, vx1 - 4, bcy - 28, bcy + 28, 90, 102), 'Countertop basin 56 × 42 cm');
   add('Basin bowl', 'bath', box(lx1 + 9, vx1 - 7, bcy - 25, bcy + 25, 102, 102.2), 'Basin', 0xdfe3e6);
-  add('Basin tap', 'bath', box(lx1, lx1 + 15, bcy - 1, bcy + 1, 110, 112), 'Wall-mounted tap', blk);
-  add('Basin tap', 'bath', box(lx1 + 13, lx1 + 15, bcy - 1, bcy + 1, 106, 112), 'Wall-mounted tap', blk);
-  add('Tap handle', 'bath', box(lx1, lx1 + 2.5, bcy - 18, bcy - 14, 108, 112), 'Tap handle', blk);
-  add('Tap handle', 'bath', box(lx1, lx1 + 2.5, bcy + 14, bcy + 18, 108, 112), 'Tap handle', blk);
+  add('Basin tap', 'bath', box(lx1, lx1 + 15, bcy - 1, bcy + 1, 104.5, 106.5), 'Wall-mounted tap', blk);
+  add('Basin tap', 'bath', box(lx1 + 13, lx1 + 15, bcy - 1, bcy + 1, 103, 106.5), 'Wall-mounted tap', blk);
+  add('Tap handle', 'bath', box(lx1, lx1 + 2.5, bcy - 18, bcy - 14, 102.5, 106.5), 'Tap handle', blk);
+  add('Tap handle', 'bath', box(lx1, lx1 + 2.5, bcy + 14, bcy + 18, 102.5, 106.5), 'Tap handle', blk);
   // washing machine in the corner by the door, on the vanity side (from the new plan)
   { const mx0 = bxL + TT + 1, my1 = byT - 1;
     add('Washing machine', 'bath', box(mx0, mx0 + 60, my1 - 60, my1, 0, 85), 'Washing machine 60 × 60 cm');
