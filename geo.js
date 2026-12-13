@@ -396,7 +396,7 @@ function build(p) {
   }
   for (const pt of parts) if (pt.name.startsWith('Riser')) { pt.col = p.riserCol; pt.info = 'Riser (contremarche) · painted yellow'; }
   const layoutUsed = rows.map((w, r) => ({ h: Math.round((w.zt - w.zb) * 10) / 10, n: CUS ? Math.round(+CUS[Math.min(r, CUS.length - 1)].n || 1) : (r === 0 && (p.baseDoors || p.passage) ? n0 : nb), s: CUS ? !!(CUS[Math.min(r, CUS.length - 1)].s) : !!(p.varied && r % 2 === 1) }));
-  return { layoutUsed, parts, C, levels, rows, allLevels, bws, deepTops, bw, zs, clear, RW, D0 };
+  return { shelfFront: FY, shelfLeft: L0, shelfRight: L1, layoutUsed, parts, C, levels, rows, allLevels, bws, deepTops, bw, zs, clear, RW, D0 };
 }
 
 const api = { C, build };

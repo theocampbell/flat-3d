@@ -30,6 +30,8 @@ h2{font-size:16px;margin:22px 0 8px;font-weight:700}
 button,.tog{font:500 14px Geist,system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#dims{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#dims span{position:absolute;transform:translate(0,-50%);font:600 12px Geist,system-ui,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:5px;padding:1px 6px;white-space:nowrap}
 #pick{position:absolute;right:16px;top:64px;max-width:min(320px,60%);background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:8px 12px;font-size:14px;display:none}
 #pick b{display:block}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
@@ -41,6 +43,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="top"><h1>Stair 5th → 6th floor</h1><p>15-riser variant with 2 posts · bookshelf framed by the posts · bathroom</p></div>
   <button type="button" id="ctlBtn" aria-controls="ctl" aria-expanded="false">Controls</button>
   <div id="pick" role="status"></div>
+  <div id="dims" aria-hidden="true"></div>
   <div class="views" role="group" aria-label="Camera views">
     <button data-v="persp" aria-pressed="true">3D</button>
     <button data-v="room">From the room</button>
@@ -96,7 +99,7 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
   <div class="sl"><label for="nRows">Open shelf rows above the cabinets</label><output id="nRowsO"></output><input id="nRows" type="range" min="3" max="12" step="1" value="7"></div>
   <div class="sl"><label for="bays">Compartments per row</label><output id="baysO"></output><input id="bays" type="range" min="2" max="6" step="1" value="4"></div>
   <div class="sl"><label for="baseH">Bottom cabinet height</label><output id="baseHO"></output><input id="baseH" type="range" min="38" max="61" step="1" value="50"></div>
-  <div class="layers"><label><input type="checkbox" id="varied" checked> Varied heights, staggered uprights</label><label><input type="checkbox" id="baseDoors" checked> Sliding doors on the bottom row</label><label><input type="checkbox" id="passage" checked> Secret passage (bottom left)</label><label><input type="checkbox" id="stairBack" checked> Back panel on the stair side</label></div>
+  <div class="layers"><label><input type="checkbox" id="showDims" checked> Show shelf heights</label><label><input type="checkbox" id="varied" checked> Varied heights, staggered uprights</label><label><input type="checkbox" id="baseDoors" checked> Sliding doors on the bottom row</label><label><input type="checkbox" id="passage" checked> Secret passage (bottom left)</label><label><input type="checkbox" id="stairBack" checked> Back panel on the stair side</label></div>
   </div>
   <p class="note" id="shelfNote"></p>
 
@@ -226,7 +229,7 @@ function geomOf(tris) {
   for (const t of tris) for (const v of t) { a[i++] = v[0]; a[i++] = v[1]; a[i++] = v[2]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals(); return g;
 }
-let meshes = [];
+let meshes = [], dimPts = [];
 let layMode = 'auto', custom = null;
 try { const v = JSON.parse(localStorage.getItem('flat3d.layout') || 'null'); if (Array.isArray(v) && v.length) { custom = v; } if (localStorage.getItem('flat3d.layMode') === 'custom' && custom) layMode = 'custom'; } catch (e) {}
 const saveLay = () => { try { localStorage.setItem('flat3d.layout', JSON.stringify(custom)); localStorage.setItem('flat3d.layMode', layMode); } catch (e) {} };
@@ -275,6 +278,8 @@ function rebuild() {
   const gaps = r.rows.map(w => w.zt - w.zb), up = gaps.slice(1);
   $('#shelfNote').textContent = `${r.levels.length} shelves running the full width.` + (p.baseDoors ? ` Bottom row: cabinets ${(r.bws[0] ? (199 / r.bws[0]).toFixed(0) : "")} cm wide × ${gaps[0].toFixed(0)} cm high with coloured sliding doors` + (p.passage ? ', the left one hiding the secret passage.' : '.') : '') + ` Above: openings from ${Math.min(...up).toFixed(0)} to ${Math.max(...up).toFixed(0)} cm. ` + (Math.max(...up.slice(1)) > 30.5 ? ' Some shallow rows are over 30 cm: add a row.' : ' The shallow rows are 30 cm or less.') + `` + (p.varied ? ` Every other row is shifted by half a compartment (${r.bw.toFixed(0)} cm), like brickwork.` : '');
   $('#cupNote').textContent = (r.clear < 0 ? `The cupboard runs ${(-r.clear).toFixed(0)} cm past the door frame: make it narrower or move the wall. ` : `${r.clear.toFixed(0)} cm between the cupboard doors and the entrance door frame. `) + `The cupboard sits under the top of the flight, 73 cm wide like the stair, with no back wall: the space behind the deep shelves stays open for suitcases. Its doors are in the end by the far post, facing the entrance, so they are on your left as you walk out. From the room you only see the bookshelf. The entrance door is 83 cm wide, 5 cm from the bedroom partition.`;
+  dimPts = r.rows.map((w, i) => ({ v: new THREE.Vector3(r.shelfRight + 10, (w.zb + w.zt) / 2, r.shelfFront + 2), t: `${(w.zt - w.zb).toFixed(0)} cm${i === 0 && p.baseDoors ? ' · cabinets' : ''}` }));
+  $('#dims').innerHTML = dimPts.map(d => `<span>${d.t}</span>`).join('');
   picked = null; $('#pick').style.display = 'none';
 }
 ['deep', 'nRows', 'bays', 'stairBack', 'varied', 'passage', 'baseDoors', 'baseH', 'cupL', 'wallDist', 'cupDoors'].forEach(id => $('#' + id).addEventListener('input', rebuild));
@@ -332,7 +337,20 @@ function resize() {
 }
 const ro = new ResizeObserver(resize); ro.observe(canvas);
 rebuild(); setView('persp'); $('#load').remove();
-(function loop() { requestAnimationFrame(loop); (camera === cam ? controls : ocontrols).update(); renderer.render(scene, camera); })();
+const tmpV = new THREE.Vector3();
+function placeDims() {
+  const box = $('#dims'), on = $('#showDims').checked && groups.shelf.visible;
+  box.style.display = on ? '' : 'none'; if (!on) return;
+  const w = canvas.clientWidth, h = canvas.clientHeight, kids = box.children;
+  dimPts.forEach((d, i) => {
+    tmpV.copy(d.v).project(camera); const el = kids[i]; if (!el) return;
+    const vis = tmpV.z < 1 && tmpV.z > -1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1;
+    el.style.display = vis ? '' : 'none';
+    if (vis) { el.style.left = ((tmpV.x + 1) / 2 * w) + 'px'; el.style.top = ((1 - tmpV.y) / 2 * h) + 'px'; }
+  });
+}
+$('#showDims').addEventListener('change', placeDims);
+(function loop() { requestAnimationFrame(loop); (camera === cam ? controls : ocontrols).update(); renderer.render(scene, camera); placeDims(); })();
 }
 </script>
 </body>
