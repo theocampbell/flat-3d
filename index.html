@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stair 5th–6th floor – 3D</title>
-<meta name="claude:search" content="Interactive 3D model of a quarter-turn wooden staircase with 15 risers through a floor opening, carried by a steel trimmer beam and two steel posts. The posts frame a built-in bookshelf beside the stair, shallow along the flight and deeper underneath it. A coat cupboard under the top of the stair opens towards the entrance door, hidden behind the bookshelf. The rest of the flat is modelled too: a tiled bathroom with bath, shower, vanity and patterned tile band, and a kitchen with an L-shaped run, splashback, shelf and hood. Orbit, switch between plan, elevation, bathroom, kitchen and whole-flat views, toggle layers and adjust shelf depth, spacing, bays, cupboard width and wall position.">
+<meta name="claude:search" content="Interactive 3D model of a quarter-turn wooden staircase with 15 risers through a floor opening, carried by a steel trimmer beam and two steel posts. The posts frame a built-in bookshelf beside the stair, shallow along the flight and deeper underneath it. A coat cupboard under the top of the stair opens towards the entrance door, hidden behind the bookshelf. The rest of the flat is modelled too: a tiled bathroom with bath, shower, vanity and patterned tile band, and a kitchen with an L-shaped run, splashback, shelf and hood. Edit the shelf rows one by one or use the automatic layout. Orbit, switch between plan, elevation, bathroom, kitchen and whole-flat views, toggle layers and adjust shelf depth, spacing, bays, cupboard width and wall position.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -66,6 +66,9 @@ aside{background:var(--panel);border-left:1px solid var(--line);padding:18px 20p
 .sl input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
 ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 .note{font-size:13px;color:var(--mute)}
+.rw{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,1fr) auto 40px;gap:6px;align-items:center;margin:4px 0;font-size:14px}
+.rw input[type=number]{width:100%;font:16px Geist,system-ui,sans-serif;min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.rw button{min-height:36px;padding:0;width:40px}.rw.hd{color:var(--mute);font-size:12px}.rw .top{color:var(--mute)}
 </style>
 <aside>
   <h2 style="margin-top:0">Key dimensions</h2>
@@ -76,11 +79,20 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
   <div class="layers" id="layers"></div>
 
   <h2>Bookshelf</h2>
+  <div class="layers" role="radiogroup" aria-label="Shelf layout"><label><input type="radio" name="lay" value="auto" checked> Automatic layout</label><label><input type="radio" name="lay" value="custom"> Custom rows</label></div>
+  <div id="rowsEd" hidden>
+    <p class="note">Rows from top to bottom. Height is the clear opening in cm, the top row takes what is left. Compartments are counted across the full width; "Shift" moves the uprights by half a compartment. The bottom row holds the sliding-door cabinets. Your rows are remembered in this browser. Shelf spacing, compartments per row, cabinet height and “varied” only apply to the automatic layout.</p>
+    <div id="rowsList"></div>
+    <div class="layers" style="margin-top:8px"><button type="button" id="rowAdd">Add a row</button><button type="button" id="rowReset">Start again from automatic</button></div>
+    <p class="note" id="rowsNote"></p>
+  </div>
+  <div id="autoCtl">
   <div class="sl"><label for="deep">Depth under the stair</label><output id="deepO"></output><input id="deep" type="range" min="20" max="90" step="1" value="57"></div>
   <div class="sl"><label for="spacing">Shelf spacing (scale)</label><output id="spacingO"></output><input id="spacing" type="range" min="24" max="40" step="1" value="30"></div>
   <div class="sl"><label for="bays">Compartments per row</label><output id="baysO"></output><input id="bays" type="range" min="2" max="6" step="1" value="4"></div>
   <div class="sl"><label for="baseH">Bottom cabinet height</label><output id="baseHO"></output><input id="baseH" type="range" min="38" max="61" step="1" value="50"></div>
   <div class="layers"><label><input type="checkbox" id="varied" checked> Varied heights, staggered uprights</label><label><input type="checkbox" id="baseDoors" checked> Sliding doors on the bottom row</label><label><input type="checkbox" id="passage" checked> Secret passage (bottom left)</label><label><input type="checkbox" id="stairBack" checked> Back panel on the stair side</label></div>
+  </div>
   <p class="note" id="shelfNote"></p>
 
   <h2>Coat cupboard and door</h2>
@@ -205,13 +217,46 @@ function geomOf(tris) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals(); return g;
 }
 let meshes = [];
+let layMode = 'auto', custom = null;
+try { const v = JSON.parse(localStorage.getItem('flat3d.layout') || 'null'); if (Array.isArray(v) && v.length) { custom = v; } if (localStorage.getItem('flat3d.layMode') === 'custom' && custom) layMode = 'custom'; } catch (e) {}
+const saveLay = () => { try { localStorage.setItem('flat3d.layout', JSON.stringify(custom)); localStorage.setItem('flat3d.layMode', layMode); } catch (e) {} };
+function drawRows(used) {
+  const L = custom || [];
+  const head = '<div class="rw hd"><span>Row</span><span>Height</span><span>Compart.</span><span>Shift</span><span></span></div>';
+  const body = L.map((r, i) => ({ r, i })).reverse().map(({ r, i }) => {
+    const top = i === L.length - 1, shown = used && used[i] ? used[i].h : r.h;
+    return `<div class="rw" data-i="${i}"><span>${i === 0 ? 'Doors' : i + 1}</span>` +
+      (top ? `<span class="top">${(+shown).toFixed(0)} (rest)</span>` : `<input type="number" min="12" max="120" step="1" data-k="h" value="${+r.h}" aria-label="Row ${i + 1} height">`) +
+      `<input type="number" min="1" max="8" step="1" data-k="n" value="${+r.n}" aria-label="Row ${i + 1} compartments">` +
+      `<input type="checkbox" data-k="s" ${r.s ? 'checked' : ''} aria-label="Row ${i + 1} shifted by half">` +
+      `<button type="button" data-del="${i}" aria-label="Remove row ${i + 1}" ${L.length < 3 ? 'disabled' : ''}>×</button></div>`;
+  }).join('');
+  $('#rowsList').innerHTML = head + body;
+}
+$('#rowsList').addEventListener('change', e => {
+  const row = e.target.closest('.rw'); if (!row || !custom) return;
+  const i = +row.dataset.i, k = e.target.dataset.k; if (!k) return;
+  custom[i][k] = k === 's' ? e.target.checked : +e.target.value; saveLay(); rebuild();
+});
+$('#rowsList').addEventListener('click', e => {
+  const d = e.target.dataset.del; if (d == null || !custom || custom.length < 3) return;
+  custom.splice(+d, 1); saveLay(); rebuild();
+});
+$('#rowAdd').addEventListener('click', () => { if (!custom) return; custom.splice(custom.length - 1, 0, { h: 28, n: 4, s: custom.length % 2 === 1 }); saveLay(); rebuild(); });
+$('#rowReset').addEventListener('click', () => { custom = null; rebuild(true); });
+document.querySelectorAll('input[name=lay]').forEach(r => r.addEventListener('change', () => { layMode = document.querySelector('input[name=lay]:checked').value; saveLay(); rebuild(); }));
 function rebuild() {
-  const p = { deep: +$('#deep').value, spacing: +$('#spacing').value, bays: +$('#bays').value, stairBack: $('#stairBack').checked, varied: $('#varied').checked, passage: $('#passage').checked, baseDoors: $('#baseDoors').checked, baseH: +$('#baseH').value, cupL: +$('#cupL').value, wallDist: +$('#wallDist').value, cupDoors: $('#cupDoors').checked };
+  const p = { layout: layMode === 'custom' && custom ? custom : null, deep: +$('#deep').value, spacing: +$('#spacing').value, bays: +$('#bays').value, stairBack: $('#stairBack').checked, varied: $('#varied').checked, passage: $('#passage').checked, baseDoors: $('#baseDoors').checked, baseH: +$('#baseH').value, cupL: +$('#cupL').value, wallDist: +$('#wallDist').value, cupDoors: $('#cupDoors').checked };
   $('#cupLO').textContent = p.cupL + ' cm'; $('#baseHO').textContent = p.baseH + ' cm'; $('#wallDistO').textContent = p.wallDist + ' cm';
   $('#deepO').textContent = p.deep + ' cm'; $('#spacingO').textContent = p.spacing + ' cm'; $('#baysO').textContent = p.bays;
   for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); }
   meshes = [];
-  const r = build(p);
+  let r = build(p);
+  if (layMode === 'custom' && !custom) { custom = build(Object.assign({}, p, { layout: null })).layoutUsed.map(o => ({ ...o, h: Math.round(o.h) })); saveLay(); p.layout = custom; r = build(p); }
+  document.querySelector(`input[name=lay][value=${layMode}]`).checked = true;
+  $('#rowsEd').hidden = layMode !== 'custom';
+  if (layMode === 'custom') { drawRows(r.layoutUsed); const used = r.layoutUsed.length, asked = custom.length;
+    $('#rowsNote').textContent = used < asked ? `Only ${used} of ${asked} rows fit under the ceiling: lower some heights.` : `Top row: ${r.layoutUsed[used - 1].h.toFixed(0)} cm.`; }
   for (const part of r.parts) {
     const g = geomOf(part.tris);
     const m = new THREE.Mesh(g, part.col != null ? colMat(part.col) : mats[part.group]); m.userData = part; groups[part.group].add(m); meshes.push(m);

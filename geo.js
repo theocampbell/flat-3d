@@ -142,7 +142,11 @@ function build(p) {
   const TALL = [35, 42, 30, 38], SHORT = [26, 30, 24, 28, 30, 25];
   const n0 = Math.max(2, nb - 1);   // bottom row: fewer, wider compartments
   const k = p.spacing / 30, levels = [8];
-  { let h = 8, i = 0, ti = 0, si = 0;
+  const CUS = Array.isArray(p.layout) && p.layout.length ? p.layout : null;
+  if (CUS) {   // custom rows, bottom to top: { h: clear height, n: compartments, s: shifted by half }
+    let h = 8;
+    for (let r = 0; r < CUS.length - 1; r++) { const nh = h + th + Math.max(12, +CUS[r].h || 0); if (nh + th > CEIL - 12) break; levels.push(nh); h = nh; }
+  } else { let h = 8, i = 0, ti = 0, si = 0;
     while (true) {
       const rem = CEIL - (h + th);
       let gap, tall;
@@ -170,7 +174,14 @@ function build(p) {
     } }
   // like brickwork: every other row is shifted by half a compartment
   const posFor = r => {
-    const off = p.varied && r % 2 ? 0.5 : 0, out = [];
+    const out = [];
+    if (CUS) {
+      const c = CUS[Math.min(r, CUS.length - 1)], n = Math.max(1, Math.min(8, Math.round(+c.n || 1))), o = c.s ? 0.5 : 0;
+      for (let i = 1; i < n + 1; i++) { const f = i - o; if (f > 0 && f < n) out.push(L0 + f * SW / n - th / 2); }
+      if (r === 0 && p.passage && out.length) out[0] = Math.max(out[0], L0 + 45);
+      return out.filter((x, i, a) => x > L0 + 12 && x < L1 - 12 - th && (i === 0 || x - a[i - 1] > 12)).sort((a, b) => a - b);
+    }
+    const off = p.varied && r % 2 ? 0.5 : 0;
     if (r === 0 && (p.baseDoors || p.passage)) { for (let i = 1; i < n0; i++) out.push(L0 + i * SW / n0 - th / 2); return out; }
     for (let i = 1; i < nb + 1; i++) { const f = i - off; if (f > 0 && f < nb) out.push(L0 + f * cwid - th / 2); }
     return out.filter((x, i, a) => x > L0 + 15 && x < L1 - 15 - th && (i === 0 || x - a[i - 1] > 18)).sort((a, b) => a - b);
@@ -394,7 +405,8 @@ function build(p) {
 
   }
   for (const pt of parts) if (pt.name.startsWith('Riser')) { pt.col = p.riserCol; pt.info = 'Riser (contremarche) · painted yellow'; }
-  return { parts, C, levels, rows, allLevels, bws, deepTops, bw, zs, clear, RW, D0 };
+  const layoutUsed = rows.map((w, r) => ({ h: Math.round((w.zt - w.zb) * 10) / 10, n: CUS ? Math.round(+CUS[Math.min(r, CUS.length - 1)].n || 1) : (r === 0 && (p.baseDoors || p.passage) ? n0 : nb), s: CUS ? !!(CUS[Math.min(r, CUS.length - 1)].s) : !!(p.varied && r % 2 === 1) }));
+  return { layoutUsed, parts, C, levels, rows, allLevels, bws, deepTops, bw, zs, clear, RW, D0 };
 }
 
 const api = { C, build };
