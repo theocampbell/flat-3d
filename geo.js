@@ -202,9 +202,13 @@ function build(p) {
     const P = posFor(r);
     // deep zone of this row starts and ends on an upright, so its edges hide behind them
     const xr0 = r + 1 < levels.length && deepOn ? xs(levels[r + 1]) : dlim;
-    const xr = xr0 <= L0 + 1 ? L0 : (P.find(x => x >= xr0) ?? dlim);
-    const de = [...P].reverse().find(x => x + th <= dlim) ?? dlim, dEnd = Math.max(de, xr);
-    const deep = dEnd - xr > 15;
+    // start on an upright when that costs little, otherwise exactly where the stair allows (with a small side panel);
+    // run right up to the coat cupboard
+    const snap = P.find(x => x >= xr0 - 5) ?? dlim;   // up to 5 cm: the top board is scribed to the stair underside
+    const xr = xr0 <= L0 + 1 ? L0 : (snap - xr0 > 12 ? xr0 : snap);
+    const dEnd = dlim;
+    const deep = dEnd - xr > 12;
+    const onUp = x => P.some(u => Math.abs(u - x) < 0.5);
     rows.push({ zb, zt, P, deepFrom: deep ? xr : null });
     if (deep) {
       maxDeepTop = zt;
@@ -213,6 +217,8 @@ function build(p) {
         `Open at the back: ${(pEnd - xr).toFixed(0)} × ${(zt - zb).toFixed(0)} cm, through to the space under the stair and the coat cupboard`);
       add('Back panel (under stair)', 'shelf', box(pEnd, dEnd, yDeep - 1.2, yDeep, zb, zt));
       if (xr <= L0 + 1) add('Side panel (under stair)', 'shelf', box(L0 - th, L0, yDeep - 1.2, 73, zb, zt));
+      else if (!onUp(xr)) add('Side panel (under stair)', 'shelf', box(xr, xr + th, yDeep - 1.2, 73, zb, zt), 'Closes the deep part where the stair gets too low');
+      if (!onUp(dEnd)) add('Side panel (deep shelves / cupboard)', 'shelf', box(dEnd, dEnd + th, yDeep - 1.2, CW - th, zb, zt), 'Separates the deep shelves from the coat cupboard');
     }
     if (p.stairBack) {
       const a0 = deep ? xr : L1;
