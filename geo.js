@@ -265,8 +265,8 @@ function build(p) {
 
   // ---------- bathroom (old kitchen + WC), from the sketch ----------
   const bxL = X(657), bxR = X(425), bxJ = X(457), byT = Y(998), byJ = Y(1170), byF = Y(1330);   // inner faces
-  const TT = 0.8, TH = 190;   // tiles stop one row above the relief row                                     // tile skin thickness, tiled height
-  const tile = (n, b, g = 'tile') => add(n, g, b, '10 × 10 cm glazed tiles, a row of relief tiles at 1.70–1.80 m (shoulder height)');
+  const TT = 0.8, TH = 210;   // tiles stop one row above the relief row                                     // tile skin thickness, tiled height
+  const tile = (n, b, g = 'tile') => add(n, g, b, '10 × 10 cm glazed tiles, a row of relief tiles at 1.90–2.00 m, one plain row above');
   add('Bathroom floor', 'tilefloor', box(bxL, bxR, byJ, byT, 0, 0.4), '30 cm floor tiles');
   add('Bathroom floor', 'tilefloor', box(bxL, bxJ, byF, byJ, 0, 0.4), '30 cm floor tiles');
   { const wins = [[X(617), X(548), 105, 258], [X(505), X(475), 195, 225]].sort((a, b) => a[0] - b[0]); let x = bxL;
