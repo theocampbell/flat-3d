@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stair 5th–6th floor – 3D</title>
+<meta name="claude:search" content="Interactive 3D model of a quarter-turn wooden staircase with 15 risers through a floor opening, carried by a steel trimmer beam and two steel posts. The posts frame a built-in bookshelf beside the stair, shallow along the flight and deeper underneath it. A coat cupboard under the top of the stair opens towards the entrance door, hidden behind the bookshelf. The rest of the flat is modelled too: a tiled bathroom with bath, shower, vanity and patterned tile band, and a kitchen with an L-shaped run, splashback, shelf and hood. Orbit, switch between plan, elevation, bathroom, kitchen and whole-flat views, toggle layers and adjust shelf depth, spacing, bays, cupboard width and wall position.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1c1d20);--ink:light-dark(#111,#eceded);--mute:light-dark(#5b5f66,#9a9ea6);--line:light-dark(#cfd1d5,#2c2e33);--acc:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:16px;margin:22px 0 8px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:100vh}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;min-height:62vh;background:var(--bg)}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:absolute;left:16px;top:14px;right:16px;pointer-events:none}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.views{position:absolute;left:16px;bottom:14px;display:flex;flex-wrap:wrap;gap:6px}
+button,.tog{font:500 14px Geist,system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#pick{position:absolute;right:16px;top:14px;max-width:min(320px,60%);background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:8px 12px;font-size:14px;display:none}
+#pick b{display:block}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+</style>
+<div class="app">
+<section class="stage">
+  <div id="load">Loading 3D viewer…</div>
+  <canvas id="view" aria-label="3D model of the staircase, steel and bookshelf"></canvas>
+  <div class="top"><h1>Stair 5th → 6th floor</h1><p>15-riser variant with 2 posts · bookshelf framed by the posts · bathroom</p></div>
+  <div id="pick" role="status"></div>
+  <div class="views" role="group" aria-label="Camera views">
+    <button data-v="persp" aria-pressed="true">3D</button>
+    <button data-v="room">From the room</button>
+    <button data-v="plan">Plan</button>
+    <button data-v="side">Elevation</button>
+    <button data-v="bath">Bathroom</button>
+    <button data-v="kitchen">Kitchen</button>
+    <button data-v="flat">Whole flat</button>
+  </div>
+</section>
+
+<style>
+aside{background:var(--panel);border-left:1px solid var(--line);padding:18px 20px 30px}
+@media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:4px}
+.figs div{border-top:1px solid var(--line);padding-top:6px}
+.figs b{display:block;font-size:24px;line-height:1.1;font-weight:700}
+.figs span{font-size:13px;color:var(--mute)}
+.figs .ok b::after{content:" ✓";color:var(--acc);font-size:16px}
+.layers{display:flex;flex-wrap:wrap;gap:6px}
+.layers label{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px}
+.layers i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:10px 0}
+.sl output{font-weight:700}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<aside>
+  <h2 style="margin-top:0">Key dimensions</h2>
+  <div class="figs" id="figs"></div>
+
+  <h2>Layers</h2>
+  <div class="sl"><label for="cut">Cut walls at (for screenshots)</label><output id="cutO"></output><input id="cut" type="range" min="30" max="300" step="5" value="300"></div>
+  <div class="layers" id="layers"></div>
+
+  <h2>Bookshelf</h2>
+  <div class="sl"><label for="deep">Depth under the stair</label><output id="deepO"></output><input id="deep" type="range" min="20" max="90" step="1" value="57"></div>
+  <div class="sl"><label for="spacing">Shelf spacing (scale)</label><output id="spacingO"></output><input id="spacing" type="range" min="24" max="40" step="1" value="30"></div>
+  <div class="sl"><label for="bays">Compartments per row</label><output id="baysO"></output><input id="bays" type="range" min="2" max="6" step="1" value="4"></div>
+  <div class="sl"><label for="baseH">Bottom cabinet height</label><output id="baseHO"></output><input id="baseH" type="range" min="38" max="61" step="1" value="50"></div>
+  <div class="layers"><label><input type="checkbox" id="varied" checked> Varied heights, staggered uprights</label><label><input type="checkbox" id="baseDoors" checked> Sliding doors on the bottom row</label><label><input type="checkbox" id="passage" checked> Secret passage (bottom left)</label><label><input type="checkbox" id="stairBack" checked> Back panel on the stair side</label></div>
+  <p class="note" id="shelfNote"></p>
+
+  <h2>Coat cupboard and door</h2>
+  <div class="sl"><label for="cupL">Cupboard depth (under the stair)</label><output id="cupLO"></output><input id="cupL" type="range" min="50" max="90" step="1" value="60"></div>
+  <div class="sl"><label for="wallDist">Right post to right-hand wall</label><output id="wallDistO"></output><input id="wallDist" type="range" min="95" max="200" step="0.5" value="100.5"></div>
+  <div class="layers"><label><input type="checkbox" id="cupDoors" checked> Cupboard doors</label></div>
+  <p class="note" id="cupNote"></p>
+
+  <h2>What the model assumes</h2>
+  <ul>
+    <li>Rise 297 cm floor to floor, ceiling 268 cm, opening 286 × 73 cm, as in the Walrave study (variant of 15 risers, 2 IPE 100 posts).</li>
+    <li>The drawing shows 3 winders and 10 straight treads (13 treads). 15 risers need 14 treads, so I added a starter step in front of the quarter turn.</li>
+    <li>The winders follow the lines in the drawing. The study says to balance them and trace them on the wall first, so expect them to shift.</li>
+    <li>HEA trimmer spans post to post, as in Walrave's 2-post drawing. What carries the 73 cm of floor edge over the winders, between the left post and the party wall, still needs confirming with him.</li>
+    <li>Séjour taken from the plan: 387 × 500 cm, ceiling 268 cm under the slab (2.71 m on the original plan). The entrance door is 83 × 204 cm in the load-bearing wall, 5 cm from the bedroom partition, so 100 cm from the far post to the partition. Windows placed from the plan, sill and head heights guessed.</li>
+    <li>Stair underside taken 32 cm below the nosing line. The deep shelves stop 1 cm under it. The bookshelf front is 97 cm from the wall, in line with the nosing of the first step.</li>
+    <li>Rest of the flat: walls traced from the surveyed plan (accurate to a few cm), ceilings left off so you can see in.</li>
+    <li>Bathroom (old kitchen + WC): bath 170 × 70 across the courtyard wall under the windows, with a 10 cm ledge of flat tiles between the wall and the bath at rim height, shower over it on the end wall, a wooden worktop at 90 cm, 62 cm deep, running from the bath-end wall to the door wall over the washing machine, with a countertop basin, as in the sketch. Under it, three wooden doors with small brass knobs; the washing machine stays open at the door end. Glazed 10 × 10 cm tiles to 2.40 m around the bath (window wall, shower wall and the left wall up to the low wall), with a row of relief tiles at 2.00 m; the rest of the walls are painted. Bath front 6 tiles high, relief row second from the top. The low wall at the bath end and the shelf behind the basin (running to the door wall) are both tiled, 10 cm deep and 1.20 m high (3 tiles above the vanity top), with no wood. Small high window (30 cm) over the shower end. </li>
+    <li>Kitchen (old bedroom) from the IKEA plan: L-shaped run along the outer wall and the load-bearing wall, oven with the hob above, dishwasher, sink, 60 cm splashback all along with a 20 cm shelf on top, hood over the hob. The opening to the séjour is 1.80 m at the window end. A fridge column (60 × 65 × 200) closes the run along the load-bearing wall, before the door. At the window end: open oak shelves with a rounded end and the worktop following the curve. Unit fronts in the same ochre as the stair risers and the middle sliding door.</li>
+    <li>Salle d'eau: WC, small basin and a storage cupboard placed from your new plan. The bathroom WC is gone and the washing machine sits in the corner by the door.</li>
+    <li>Not drawn: the existing joists (to be cut back), the Placoflam 1 h fire protection, the flooring.</li>
+  </ul>
+</aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="geo.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const { C, build } = STAIR;
+const GROUPS = {
+  stair:   { label: 'Stair',          col: 0xb98450, op: 1,    on: true },
+  shelf:   { label: 'Bookshelf',      col: 0xd9a46a, op: 1,    on: true },
+  cupboard:{ label: 'Coat cupboard',  col: 0xd2a06a, op: 1,    on: true },
+  passage: { label: 'Passage marker', col: 0xff4f00, op: 1,    on: true },
+  coats:   { label: 'Coats',          col: 0x55606e, op: 1,    on: true },
+  door:    { label: 'Entrance door',  col: 0x8c6a4a, op: 1,    on: true },
+  steel:   { label: 'Steel',          col: 0xff4f00, op: 1,    on: true },
+  slab:    { label: '6th floor slab', col: 0xb9bcc2, op: 0.35, on: true },
+  walls:   { label: 'Walls',          col: 0xd3d5d9, op: 0.22, on: true },
+  facade:  { label: 'Façade',         col: 0xd3d5d9, op: 0.22, on: false },
+  context: { label: '5th floor',      col: 0x9a9ea6, op: 1,    on: true },
+  flat:    { label: 'Rest of the flat', col: 0xd3d5d9, op: 0.22, on: true },
+  bath:    { label: 'Bathrooms',      col: 0xfafafa, op: 1,    on: true },
+  kitchen: { label: 'Kitchen',        col: 0xf1efe9, op: 1,    on: true },
+  splash:  { parent: 'kitchen', col: 0xdfe9e2, op: 1, on: true, tile: [10, -1, -1] },
+  tile:      { parent: 'bath', col: 0xf1ece2, op: 1, on: true, tile: [10, 200, 210] },
+  tileFix:   { parent: 'bath', col: 0xf1ece2, op: 1, on: true, tile: [10, 200, 210] },
+  tileApron: { parent: 'bath', col: 0xf1ece2, op: 1, on: true, tile: [10, 40, 50] },
+  tilefloor: { parent: 'bath', col: 0xe9e6de, op: 1, on: true, tile: [30, -1, -1] },
+};
+
+// key figures
+const R = C.R, bl = 2 * R + C.G, pitch = Math.atan(R / C.G) * 180 / Math.PI;
+$('#figs').innerHTML = [
+  ['297 cm', 'floor to floor'], [`15 × ${R.toFixed(1)}`, 'risers (cm)'],
+  [`${C.G} cm`, 'going (giron)'], [`${bl.toFixed(1)} cm`, 'stride 2h + g (60–64)', 'ok'],
+  [`${pitch.toFixed(1)}°`, 'pitch'], ['73 cm', 'stair width'],
+  ['286 × 73', 'floor opening (cm)'], [`${(C.CEIL - R).toFixed(0)} cm`, 'headroom at the starter step'],
+].map(([b, s, c]) => `<div class="${c || ''}"><b>${b}</b><span>${s}</span></div>`).join('');
+
+// layers UI
+$('#layers').innerHTML = Object.entries(GROUPS).filter(([k, g]) => !g.parent).map(([k, g]) =>
+  `<label><input type="checkbox" data-g="${k}" ${g.on ? 'checked' : ''}><i style="background:#${g.col.toString(16).padStart(6, '0')}"></i>${g.label}</label>`).join('');
+
+// three
+const canvas = $('#view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.localClippingEnabled = true;
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e5);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(40, 1, 1, 8000);
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -2000, 5000);
+let camera = cam;
+const controls = new THREE.OrbitControls(cam, canvas);
+controls.enableDamping = true;
+const ocontrols = new THREE.OrbitControls(ortho, canvas);
+ocontrols.enableRotate = false; ocontrols.enabled = false;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8d93, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.65); sun.position.set(-120, 520, 420); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(600, 300, -500); scene.add(fill);
+// world (x,y,z) cm  ->  three (x, z, y): room side towards the viewer, party wall on the left, as in the study
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2;
+const flip = new THREE.Group(); flip.scale.z = -1; flip.add(root); scene.add(flip);
+const groups = {};
+for (const k in GROUPS) { groups[k] = new THREE.Group(); groups[k].visible = GROUPS[k].on; root.add(groups[k]); }
+const mats = {};
+for (const k in GROUPS) {
+  const g = GROUPS[k];
+  mats[k] = new THREE.MeshStandardMaterial({ color: g.col, roughness: k === 'steel' ? 0.45 : 0.85, metalness: k === 'steel' ? 0.3 : 0,
+    transparent: g.op < 1, opacity: g.op, depthWrite: g.op >= 1, side: THREE.DoubleSide, flatShading: true });
+  if (g.tile) tileShader(mats[k], ...g.tile);
+  if (['walls', 'flat', 'facade', 'slab', 'tile'].includes(k)) mats[k].clippingPlanes = [cutPlane];
+}
+const setCut = () => { const v = +$('#cut').value; cutPlane.constant = v >= 300 ? 1e5 : v; $('#cutO').textContent = v >= 300 ? 'off' : v + ' cm'; };
+$('#cut').addEventListener('input', setCut); setCut();
+// square tiles with grout, plus a band of tiles with a ring motif, drawn from world position
+function tileShader(m, size, b0, b1) {
+  m.roughness = 0.35;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uT = { value: size }; sh.uniforms.uB = { value: new THREE.Vector2(b0, b1) };
+    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <worldpos_vertex>',
+      '#include <worldpos_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz);');
+    sh.fragmentShader = 'uniform float uT; uniform vec2 uB; varying vec3 vWP; varying vec3 vWN;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 an = abs(vWN); vec2 q = an.x > an.y && an.x > an.z ? vWP.zy : (an.z > an.y ? vWP.xy : vWP.xz);
+      vec2 f = fract(q / uT); float gw = 0.18 / uT;
+      if (an.y < 0.5 && vWP.y > uB.x && vWP.y < uB.y) { float d = length(f - 0.5); vec2 rq = abs(f - vec2(0.47, 0.55)) - 0.19; float rd = length(max(rq, 0.0)) - 0.14; if (rd < 0.0) diffuseColor.rgb *= 0.9 + 0.08 * smoothstep(-0.13, 0.0, rd) * (f.y - 0.3); if (abs(rd) < 0.025) diffuseColor.rgb *= 0.8; }
+      if (f.x < gw || f.y < gw || f.x > 1.0 - gw || f.y > 1.0 - gw) diffuseColor.rgb *= 0.72;`);
+  };
+}
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.35 });
+const edgeClip = new THREE.LineBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.35, clippingPlanes: [cutPlane] });
+const colMats = {}; const colMat = c => colMats[c] || (colMats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, side: THREE.DoubleSide, flatShading: true }));
+const hiMat = new THREE.MeshStandardMaterial({ color: 0xff4f00, emissive: 0x662000, side: THREE.DoubleSide, flatShading: true });
+
+function geomOf(tris) {
+  const a = new Float32Array(tris.length * 9); let i = 0;
+  for (const t of tris) for (const v of t) { a[i++] = v[0]; a[i++] = v[1]; a[i++] = v[2]; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals(); return g;
+}
+let meshes = [];
+function rebuild() {
+  const p = { deep: +$('#deep').value, spacing: +$('#spacing').value, bays: +$('#bays').value, stairBack: $('#stairBack').checked, varied: $('#varied').checked, passage: $('#passage').checked, baseDoors: $('#baseDoors').checked, baseH: +$('#baseH').value, cupL: +$('#cupL').value, wallDist: +$('#wallDist').value, cupDoors: $('#cupDoors').checked };
+  $('#cupLO').textContent = p.cupL + ' cm'; $('#baseHO').textContent = p.baseH + ' cm'; $('#wallDistO').textContent = p.wallDist + ' cm';
+  $('#deepO').textContent = p.deep + ' cm'; $('#spacingO').textContent = p.spacing + ' cm'; $('#baysO').textContent = p.bays;
+  for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); }
+  meshes = [];
+  const r = build(p);
+  for (const part of r.parts) {
+    const g = geomOf(part.tris);
+    const m = new THREE.Mesh(g, part.col != null ? colMat(part.col) : mats[part.group]); m.userData = part; groups[part.group].add(m); meshes.push(m);
+    if (GROUPS[part.group].op >= 1) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), ['tile'].includes(part.group) ? edgeClip : edgeMat); m.add(e); }
+  }
+  const gaps = r.rows.map(w => w.zt - w.zb), up = gaps.slice(1);
+  $('#shelfNote').textContent = `${r.levels.length} shelves running the full width.` + (p.baseDoors ? ` Bottom row: cabinets ${(r.bws[0] ? (199 / r.bws[0]).toFixed(0) : "")} cm wide × ${gaps[0].toFixed(0)} cm high with coloured sliding doors` + (p.passage ? ', the left one hiding the secret passage.' : '.') : '') + ` Above: openings from ${Math.min(...up).toFixed(0)} to ${Math.max(...up).toFixed(0)} cm. The tall ones (30–42 cm) are only where the shelves go deep under the flight. The shallow shelves (about 23 cm deep) stay at 30 cm or less.` + (p.varied ? ` Every other row is shifted by half a compartment (${r.bw.toFixed(0)} cm), like brickwork.` : '');
+  $('#cupNote').textContent = (r.clear < 0 ? `The cupboard runs ${(-r.clear).toFixed(0)} cm past the door frame: make it narrower or move the wall. ` : `${r.clear.toFixed(0)} cm between the cupboard doors and the entrance door frame. `) + `The cupboard sits under the top of the flight, 73 cm wide like the stair, with no back wall: the space behind the deep shelves stays open for suitcases. Its doors are in the end by the far post, facing the entrance, so they are on your left as you walk out. From the room you only see the bookshelf. The entrance door is 83 cm wide, 5 cm from the bedroom partition.`;
+  picked = null; $('#pick').style.display = 'none';
+}
+['deep', 'spacing', 'bays', 'stairBack', 'varied', 'passage', 'baseDoors', 'baseH', 'cupL', 'wallDist', 'cupDoors'].forEach(id => $('#' + id).addEventListener('input', rebuild));
+$('#layers').addEventListener('change', e => { const k = e.target.dataset.g; if (!k) return; groups[k].visible = e.target.checked; for (const c in GROUPS) if (GROUPS[c].parent === k) groups[c].visible = e.target.checked; });
+
+// views
+const target = new THREE.Vector3(210, 120, 60);
+function setView(v) {
+  document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  if (v === 'persp' || v === 'room' || v === 'bath' || v === 'flat' || v === 'kitchen') {
+    camera = cam; controls.enabled = true; ocontrols.enabled = false;
+    cam.fov = v === 'room' || v === 'bath' || v === 'kitchen' ? 70 : 40; cam.updateProjectionMatrix();
+    if (v === 'persp') { cam.position.set(-240, 380, 700); controls.target.copy(target); }
+    else if (v === 'room') { cam.position.set(190, 150, 470); controls.target.copy(target); }
+    else if (v === 'bath') { cam.position.set(452, 165, -262); controls.target.set(355, 75, -520); }
+    else if (v === 'kitchen') { cam.position.set(480, 175, 70); controls.target.set(690, 100, 360); }
+    else { cam.position.set(360, 2300, 950); controls.target.set(360, 0, -20); const cb = document.querySelector('input[data-g="slab"]'); if (cb && cb.checked) { cb.checked = false; groups.slab.visible = false; } }
+    controls.update();
+  } else {
+    camera = ortho; controls.enabled = false; ocontrols.enabled = true;
+    if (v === 'plan') { ortho.position.set(220, 1500, 90); ortho.up.set(0, 0, -1); ocontrols.target.set(220, 0, 90); }
+    else { ortho.position.set(220, 140, 1500); ortho.up.set(0, 1, 0); ocontrols.target.set(220, 140, 0); }
+    ortho.zoom = 1; ortho.lookAt(ocontrols.target); ocontrols.update();
+  }
+  resize();
+}
+document.querySelector('.views').addEventListener('click', e => { if (e.target.dataset.v) setView(e.target.dataset.v); });
+
+// picking
+const ray = new THREE.Raycaster(); let picked = null, down = null;
+canvas.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const rc = canvas.getBoundingClientRect();
+  ray.setFromCamera({ x: (e.clientX - rc.left) / rc.width * 2 - 1, y: -(e.clientY - rc.top) / rc.height * 2 + 1 }, camera);
+  const hit = ray.intersectObjects(meshes.filter(m => m.parent.visible && GROUPS[m.userData.group].op >= 1), false)[0];
+  if (picked) picked.material = picked.userData.col != null ? colMat(picked.userData.col) : mats[picked.userData.group];
+  const box = $('#pick');
+  if (!hit) { picked = null; box.style.display = 'none'; return; }
+  picked = hit.object; picked.material = hiMat;
+  const bb = new THREE.Box3().setFromBufferAttribute(picked.geometry.attributes.position), s = bb.getSize(new THREE.Vector3());
+  const d = document.createElement('b'); d.textContent = picked.userData.name;
+  box.replaceChildren(d, document.createTextNode(`${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} cm (L × D × H)`));
+  if (picked.userData.info) { const i = document.createElement('div'); i.className = 'note'; i.textContent = picked.userData.info; box.append(i); }
+  box.style.display = 'block';
+});
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  cam.aspect = w / h; cam.updateProjectionMatrix();
+  const half = 285, a = w / h;
+  ortho.left = -half * Math.max(a, 1); ortho.right = half * Math.max(a, 1);
+  ortho.top = half / Math.min(a, 1); ortho.bottom = -half / Math.min(a, 1); ortho.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(canvas);
+rebuild(); setView('persp'); $('#load').remove();
+(function loop() { requestAnimationFrame(loop); (camera === cam ? controls : ocontrols).update(); renderer.render(scene, camera); })();
+}
+</script>
+</body>
+</html>

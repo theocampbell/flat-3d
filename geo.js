@@ -1,0 +1,402 @@
+// Shared geometry for the flat – stair, steel, bookshelf, kitchen and bathroom.
+// World units: cm. x = along the load-bearing wall (refend) from the party wall (mitoyen),
+// y = away from the refend into the room, z = up from the 5th-floor finished floor.
+(function (root) {
+const C = {
+  F2F: 297, CEIL: 268, N: 15, G: 21.3, W: 73, TL: 286, // trémie length
+  T: 4, RT: 2, NOSE: 2.5,
+};
+C.R = C.F2F / C.N;
+
+function prism(poly, plane, a0, a1) {
+  // poly: convex polygon [[u,v],...] in plane 'xy' (extrude z a0..a1) or 'xz' (extrude y a0..a1)
+  const P = (u, v, w) => plane === 'xy' ? [u, v, w] : [u, w, v];
+  const tris = [];
+  const n = poly.length;
+  for (let i = 1; i < n - 1; i++) {
+    tris.push([P(...poly[0], a0), P(...poly[i + 1], a0), P(...poly[i], a0)]);
+    tris.push([P(...poly[0], a1), P(...poly[i], a1), P(...poly[i + 1], a1)]);
+  }
+  for (let i = 0; i < n; i++) {
+    const p = poly[i], q = poly[(i + 1) % n];
+    tris.push([P(...p, a0), P(...q, a0), P(...q, a1)]);
+    tris.push([P(...p, a0), P(...q, a1), P(...p, a1)]);
+  }
+  return tris;
+}
+const box = (x0, x1, y0, y1, z0, z1) => prism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'xy', z0, z1);
+
+function build(p) {
+  p = Object.assign({ baseH: 50, riserCol: 0xc99a3a, deep: 57, spacing: 30, bays: 4, stairBack: true, varied: true, passage: true, baseDoors: true, cupL: 60, wallDist: 100.5, cupDoors: true }, p || {});
+  const { R, G, W, T, CEIL, F2F } = C;
+  const parts = [];
+  const add = (name, group, tris, info, col) => parts.push({ name, group, tris, info: info || '', col });
+
+  // ---------- context ----------
+  const RW = 286.5 + p.wallDist;            // inner face of the right-hand wall
+  const D1 = RW - 5, D0 = D1 - 83;          // entrance door in the load-bearing wall, 5 cm from the right wall
+  const DH = 204;
+  const DP = 500;                            // séjour depth, refend to façade
+  add('5th floor (existing)', 'context', box(-20, RW + 20, -20, DP + 37, -6, 0));
+  add('Load-bearing wall (refend)', 'walls', box(-20, D0, -20, 0, 0, F2F));
+  add('Load-bearing wall (refend)', 'walls', box(D1, RW + 20, -20, 0, 0, F2F));
+  add('Load-bearing wall (refend)', 'walls', box(D0, D1, -20, 0, DH, F2F));
+  add('Party wall (mitoyen)', 'walls', box(-20, 0, 0, DP + 37, 0, F2F));
+  add('Partition (kitchen side)', 'walls', box(RW, RW + 9, 0, DP - 180, 0, F2F), 'Partition to the kitchen · 1.80 m opening at the window end');
+  add('Partition (kitchen side)', 'walls', box(RW, RW + 9, DP - 180, DP, CEIL, F2F));
+  // façade: windows ~55–158 and ~230–333 cm from the party wall (from the plan)
+  const W1 = [55, 158], W2 = [230, 333], WS = 95, WT = 245;
+  [[0, W1[0]], [W1[1], W2[0]], [W2[1], RW + 9]].forEach(([a, b]) => add('Façade', 'facade', box(a, b, DP, DP + 37, 0, F2F)));
+  [W1, W2].forEach(([a, b]) => { add('Façade', 'facade', box(a, b, DP, DP + 37, 0, WS)); add('Façade', 'facade', box(a, b, DP, DP + 37, WT, F2F)); });
+  add('6th floor slab', 'slab', box(C.TL, RW, 0, DP, CEIL, F2F));
+  add('6th floor slab', 'slab', box(0, C.TL, 83, DP, CEIL, F2F));
+  add('6th floor slab', 'slab', box(0, C.TL, 73, 83, 277.6, F2F));
+  // entrance door: frame + leaf, hinged on the right-hand-wall side, shown ajar into the room
+  const di = `Entrance door · 83 × 204 cm · ${(D0 - 286.5).toFixed(0)} cm from the right post`;
+  add('Entrance door frame', 'door', box(D0, D0 + 4, -20, 0, 0, DH), di);
+  add('Entrance door frame', 'door', box(D1 - 4, D1, -20, 0, 0, DH), di);
+  add('Entrance door frame', 'door', box(D0, D1, -20, 0, DH - 4, DH), di);
+  { const hx = D1 - 4, L = 75, a = 30 * Math.PI / 180, ex = hx - L * Math.cos(a), ey = L * Math.sin(a), t = 4;
+    const nx = Math.sin(a) * t, ny = Math.cos(a) * t;
+    add('Entrance door leaf', 'door', prism([[hx, 0], [hx + nx, ny], [ex + nx, ey + ny], [ex, ey]], 'xy', 1, DH - 4), di); }
+
+  // ---------- stair ----------
+  const tread = (k, poly) => add(`Tread ${k}`, 'stair', prism(poly, 'xy', k * R - T, k * R),
+    `Tread ${k} · top at ${(k * R).toFixed(1)} cm`);
+  // starter step (1): in front of the quarter turn, outside the opening
+  tread(1, [[0, 73], [73, 73], [73, 94.3 + C.NOSE], [0, 94.3 + C.NOSE]]);
+  add('Riser 1', 'stair', box(0, 73, 94.3 - C.RT, 94.3, 0, R - T));
+  // quarter turn: 3 winders as drawn (lines from inner corner P), to be balanced on site
+  const P0 = [73, 73], A = [0, 73], B = [0, 29], Cc = [0, 0], D = [37, 0], E = [73, 0];
+  tread(2, [P0, A, B]);
+  tread(3, [P0, B, Cc, D]);
+  tread(4, [P0, D, E]);
+  add('Riser 2', 'stair', box(0, 73, 73, 74.5, R - T, 2 * R - T));
+  const riserAlong = (k, a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L * 1.5, ny = dx / L * 1.5;
+    add(`Riser ${k}`, 'stair', prism([a, b, [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]].reverse(), 'xy', (k - 1) * R - T, k * R - T));
+  };
+  riserAlong(3, B, P0); riserAlong(4, D, P0);
+  // straight flight: treads 5..14 (10 × 21.3 = 213 cm)
+  for (let k = 5; k <= 14; k++) {
+    const x0 = 73 + (k - 5) * G;
+    tread(k, [[x0 - C.NOSE, 0], [x0 + G, 0], [x0 + G, W], [x0 - C.NOSE, W]]);
+    add(`Riser ${k}`, 'stair', box(x0 - C.RT, x0, 0, W, (k - 1) * R - T, k * R - T));
+  }
+  add('Riser 15', 'stair', box(C.TL - C.RT, C.TL, 0, W, 14 * R - T, F2F));
+  // stringers + soffit under the straight flight
+  const zn = x => R * (5 + (x - 73) / G); // nosing line
+  const S = 32;                           // nosing line to soffit, vertical
+  const zs = x => zn(x) - S;
+  const xa = 73, xb = C.TL;
+  const string = (y0, y1, name) => add(name, 'stair', prism([[xa, Math.max(0, zs(xa))], [xb, zs(xb)], [xb, F2F], [xb - 10, F2F], [xa, zn(xa) + 6]].map(q => q), 'xz', y0, y1));
+  string(0, 3.5, 'Wall stringer');
+  string(69.5, 73, 'Outer stringer');
+  add('Stair soffit (underside)', 'stair', prism([[xa, zs(xa)], [xb, zs(xb)], [xb, zs(xb) + 1.5], [xa, zs(xa) + 1.5]], 'xz', 3.5, 69.5));
+  add('Handrail (wall side)', 'stair', prism([[73, zn(73) + 88], [C.TL, zn(C.TL) + 88], [C.TL, zn(C.TL) + 93], [73, zn(73) + 93]], 'xz', 5, 9), 'Handrail ~90 cm above the nosing line');
+
+  // ---------- steel (variant 15 risers, 2 posts) ----------
+  // HEA 100: 96 × 100, flanges 8 mm, web 5 mm. Soffit flush with ceiling (268).
+  const hx0 = 73, hx1 = 286.5, hy = 73, hz = CEIL;
+  add('HEA 100 trimmer (chevêtre)', 'steel', box(hx0, hx1, hy, hy + 10, hz, hz + 0.8), 'HEA 100 · 16.7 kg/m · spans post to post (Walrave, 2-post variant)');
+  add('HEA 100 trimmer (chevêtre)', 'steel', box(hx0, hx1, hy + 4.75, hy + 5.25, hz + 0.8, hz + 8.8));
+  add('HEA 100 trimmer (chevêtre)', 'steel', box(hx0, hx1, hy, hy + 10, hz + 8.8, hz + 9.6));
+  // IPE 100 posts: 100 deep (y) × 55 wide (x), flange 5.7 mm, web 4.1 mm
+  const post = (x0, label) => {
+    const n = `IPE 100 post – ${label}`, i = 'IPE 100 · 8.1 kg/m · on welded 15 mm plate 63 × 15 cm';
+    add(n, 'steel', box(x0, x0 + 5.5, 73, 73.57, 1.5, CEIL), i);
+    add(n, 'steel', box(x0 + 2.55, x0 + 2.95, 73.57, 82.43, 1.5, CEIL), i);
+    add(n, 'steel', box(x0, x0 + 5.5, 82.43, 83, 1.5, CEIL), i);
+    add(`Base plate – ${label}`, 'steel', box(x0 + 2.75 - 31.5, x0 + 2.75 + 31.5, 70.5, 85.5, 0, 1.5), '15 mm plate, 63 × 15 cm, welded to 2 existing joists');
+  };
+  post(73, 'party-wall side');
+  post(281, 'far side');
+
+  // ---------- coat cupboard under the top of the flight ----------
+  // 73 wide (the stair width), p.cupL long, doors in its end face at the far post, towards the entrance door.
+  const XE = 286.5, CX0 = XE - p.cupL, CW = 73, dT = 1.9, th = 1.8;
+  const ci = `Coat cupboard under the stair · ${CW} cm wide × ${p.cupL} cm deep · opens towards the entrance door`;
+  add('Cupboard panel (room side)', 'cupboard', prism([[CX0, 0], [XE, 0], [XE, zs(XE)], [CX0, zs(CX0)]], 'xz', CW - th, CW), ci);
+  add('Cupboard base', 'cupboard', box(CX0, XE, 0, CW - th, 0, 10), ci);
+  add('Hat shelf', 'cupboard', box(CX0, XE, 0, CW - th, 182, 182 + th), 'Hat shelf at 182 cm');
+  add('Shoe shelf', 'cupboard', box(CX0, XE, 0, CW - th, 30, 30 + th), 'Shoe shelf at 30 cm');
+  const mid = (CX0 + XE) / 2, hw = Math.min(25, p.cupL / 2 - 3);
+  add('Hanging rail', 'cupboard', box(mid - 1.2, mid + 1.2, 0, CW - th, 174, 176.4), 'Rail at 175 cm, front to back: coats face the doors');
+  for (let c = 0; c < 6; c++) { const cy = 7 + c * (CW - th - 14) / 5; add('Coat (for scale)', 'coats', box(mid - hw, mid + hw, cy - 3, cy + 3, 80, 173)); }
+  if (p.cupDoors) {
+    const dw = (CW - 0.4 * 3) / 2, dh = zs(XE) - 0.4;
+    for (let d = 0; d < 2; d++) { const y = 0.4 + d * (dw + 0.4); add('Cupboard door', 'cupboard', box(XE, XE + dT, y, y + dw, 10.4, dh), `Door ${dw.toFixed(0)} × ${(dh - 10.4).toFixed(0)} cm, facing the entrance`); }
+  }
+
+  // ---------- bookshelf framed by the two posts ----------
+  const FY = 94.3 + C.NOSE;        // front face, in line with the nosing of the starter step
+  const L0 = 80.3, L1 = 279.2;     // inner faces of the clad posts
+  add('Cladding – left upright', 'shelf', box(73, L0, 73, FY, 0, CEIL), 'Clads the IPE post (fire board + finish)');
+  add('Cladding – right upright', 'shelf', box(L1, 286.5, 73, FY, 0, CEIL), 'Clads the IPE post (fire board + finish)');
+  const nb = p.bays, SW = L1 - L0, cwid = SW / nb;
+  const yDeep = FY - p.deep, yS = p.stairBack ? 74 : 73, dlim = CX0 - th, deepOn = p.deep > 12;
+  // a board at height h can go deep (under the flight) from xs(h) to the cupboard
+  const xs = h => Math.min(Math.max(73 + ((h + th + 1 + S) / R - 5) * G, L0), dlim);
+  // shelf heights, continuous across the width. Bottom row: closed cabinets (58 cm). Rows that are mostly
+  // deep (under the flight) get tall openings; mostly-shallow rows stay at 25 cm max (poche, standard books).
+  const TALL = [35, 42, 30, 38], SHORT = [26, 30, 24, 28, 30, 25];
+  const n0 = Math.max(2, nb - 1);   // bottom row: fewer, wider compartments
+  const k = p.spacing / 30, levels = [8];
+  { let h = 8, i = 0, ti = 0, si = 0;
+    while (true) {
+      const rem = CEIL - (h + th);
+      let gap, tall;
+      if (i === 0 && (p.passage || p.baseDoors)) { gap = Math.min(61, p.baseH); tall = true; }  // near-square cabinets; 61 max so the passage stays under the stair
+      else if (!p.varied) { gap = p.spacing; tall = true; }
+      else {
+        const gt = Math.round(TALL[ti % TALL.length] * k);
+        tall = deepOn && dlim - xs(h + th + gt) > 0.5 * SW;
+        gap = tall ? gt : Math.min(30, Math.round(SHORT[si % SHORT.length] * k));
+      }
+      if (!tall && p.varied) {
+        // fill the rest with short rows, all 25 cm or less, slightly varied
+        const n = Math.ceil((rem + th) / (28.5 + th)), avg = (rem - (n - 1) * th) / n;
+        const VAR = [-1.5, 1.5, -0.5, 1, -1, 1];
+        let used = 0;
+        for (let j = 0; j < n - 1; j++) { const g = Math.min(30, avg + VAR[j % VAR.length]); h = h + th + g; used += g; levels.push(h); }
+        break;
+      }
+      if (rem <= (tall ? gap : 30)) break;
+      gap = Math.min(gap, rem - th - 20);
+      if (gap < 18) break;
+      if (i > 0 && p.varied) tall ? ti++ : si++;
+      i++;
+      h = h + th + gap; levels.push(h);
+    } }
+  // like brickwork: every other row is shifted by half a compartment
+  const posFor = r => {
+    const off = p.varied && r % 2 ? 0.5 : 0, out = [];
+    if (r === 0 && (p.baseDoors || p.passage)) { for (let i = 1; i < n0; i++) out.push(L0 + i * SW / n0 - th / 2); return out; }
+    for (let i = 1; i < nb + 1; i++) { const f = i - off; if (f > 0 && f < nb) out.push(L0 + f * cwid - th / 2); }
+    return out.filter((x, i, a) => x > L0 + 15 && x < L1 - 15 - th && (i === 0 || x - a[i - 1] > 18)).sort((a, b) => a - b);
+  };
+  add('Kick plate', 'shelf', box(L0, L1, FY - th, FY, 0, 8));
+  const rows = [], deepTops = [];
+  let maxDeepTop = 0;
+  levels.forEach((h, r) => {
+    // board
+    const xd = xs(h);
+    if (deepOn && xd < dlim - 5) {
+      if (xd > L0) add('Shelf', 'shelf', box(L0, xd, yS, FY, h, h + th), `${(FY - yS).toFixed(0)} cm usable, beside the flight`);
+      add('Deep shelf (under stair)', 'shelf', box(xd, dlim, yDeep, FY, h, h + th), `${p.deep} cm deep under the flight`);
+      add('Shelf', 'shelf', box(dlim, L1, yS, FY, h, h + th), `In front of the coat cupboard · ${(FY - yS).toFixed(0)} cm usable`);
+    } else add('Shelf', 'shelf', box(L0, L1, yS, FY, h, h + th), `${(FY - yS).toFixed(0)} cm usable`);
+    // row above this board
+    const zb = h + th, zt = r + 1 < levels.length ? levels[r + 1] : CEIL;
+    const P = posFor(r);
+    // deep zone of this row starts and ends on an upright, so its edges hide behind them
+    const xr0 = r + 1 < levels.length && deepOn ? xs(levels[r + 1]) : dlim;
+    const xr = xr0 <= L0 + 1 ? L0 : (P.find(x => x >= xr0) ?? dlim);
+    const de = [...P].reverse().find(x => x + th <= dlim) ?? dlim, dEnd = Math.max(de, xr);
+    const deep = dEnd - xr > 15;
+    rows.push({ zb, zt, P, deepFrom: deep ? xr : null });
+    if (deep) {
+      maxDeepTop = zt;
+      const pEnd = r === 0 && p.passage && xr <= L0 + 1 ? (P[0] ?? L0) : xr;
+      if (pEnd > xr) add('Secret passage', 'passage', box(xr + 2, pEnd - 2, yDeep - 1.2, yDeep - 0.6, zb, zb + 0.6),
+        `Open at the back: ${(pEnd - xr).toFixed(0)} × ${(zt - zb).toFixed(0)} cm, through to the space under the stair and the coat cupboard`);
+      add('Back panel (under stair)', 'shelf', box(pEnd, dEnd, yDeep - 1.2, yDeep, zb, zt));
+      if (xr <= L0 + 1) add('Side panel (under stair)', 'shelf', box(L0 - th, L0, yDeep - 1.2, 73, zb, zt));
+    }
+    if (p.stairBack) {
+      const a0 = deep ? xr : L1;
+      if (a0 > L0) add('Back panel (stair side)', 'shelf', box(L0, a0, 73, 74, zb, zt), 'Closes the shelf on the stair side – also acts as the guard');
+      if (deep) add('Back panel (stair side)', 'shelf', box(dEnd + th, L1, 73, 74, zb, zt));
+    }
+    P.forEach(x => {
+      const dd = deep && x >= xr - 0.1 && x <= dEnd + 0.1;
+      add('Upright', 'shelf', box(x, x + th, dd ? yDeep : yS, FY, zb, zt));
+    });
+  });
+  // bottom row: cabinet doors with a round finger hole, colours as in the inspiration photo
+  if (p.baseDoors && rows.length) {
+    const r0 = rows[0], edges = [L0, ...r0.P.flatMap(x => [x, x + th]), L1];
+    const COLS = [0xe2572b, 0xc99a3a, 0x6fa3c7, 0xd9662f, 0xc99a3a];
+    for (let i = 0; i < edges.length; i += 2) {
+      const xa = edges[i] + 0.2, xb = edges[i + 1] - 0.2, c = COLS[(i / 2) % COLS.length];
+      const isPass = i === 0 && p.passage, half = (xb - xa) / 2, ov = 1.5;
+      // two sliding panels in a double track, set just behind the front face
+      const pan = [[xa, xa + half + ov, FY - 4.2, FY - 2.4, 'back'], [xb - half - ov, xb, FY - 2.2, FY - 0.4, 'front']];
+      pan.forEach(([x0, x1, y0, y1, w], j) => {
+        add(isPass ? 'Sliding door – secret passage behind' : 'Sliding door', 'shelf', box(x0, x1, y0, y1, r0.zb + 0.4, r0.zt - 0.4),
+          isPass ? 'Slides open like the others: behind it, the passage under the stair' : `Sliding door ${(x1 - x0).toFixed(0)} × ${(r0.zt - r0.zb - 0.8).toFixed(0)} cm (${w} track)`, c);
+        const cx = j === 0 ? x0 + 6 : x1 - 6, cz = r0.zt - 14, rr = 1.9, circ = [];
+        for (let k2 = 0; k2 < 16; k2++) circ.push([cx + rr * Math.cos(-k2 * Math.PI / 8), cz + rr * Math.sin(-k2 * Math.PI / 8)]);
+        add('Finger hole', 'shelf', prism(circ, 'xz', y1, y1 + 0.2), 'Round finger pull', 0x1c1c1c);
+      });
+      add('Door track', 'shelf', box(xa, xb, FY - 4.4, FY, r0.zb - 0.2, r0.zb + 0.4), 'Double sliding track', 0x8a6a48);
+    }
+  }
+  // bottom row under the first board: plinth zone 0..8 closed
+  deepTops.push(maxDeepTop);
+  const allLevels = [levels], bws = rows.map(rw => rw.P.length + 1), bw = cwid;
+  add('Under-stair storage (open to the cupboard)', 'cupboard', box(L0, CX0, 0, 0.6, 0, 1), `Open space behind the deep shelves, about ${(yDeep - 1.2).toFixed(0)} cm deep, reached from the coat cupboard`);
+  const clear = D0 - (XE + dT);
+  // =====================================================================
+  // ---------- rest of the flat (walls from the surveyed plan) ----------
+  // plan pixels -> world cm: x = (992 - px) / s, y = (700 - py) / s
+  const s_ = 1.162, X = px => (992 - px) / s_, Y = py => (700 - py) / s_, FH = CEIL;
+  const Wl = (n, a, b, c, d, z0 = 0, z1 = FH) => add(n, 'flat', box(X(b), X(a), Y(d), Y(c), z0, z1));
+  // floor of the whole flat
+  add('5th floor (flat)', 'context', box(-37, X(105), Y(1375), -20, -6, 0));
+  // load-bearing wall: full 37 cm thickness behind the séjour (the séjour model shows its first 20 cm)
+  add('Load-bearing wall (refend)', 'flat', box(-37, D0, Y(745), -20, 0, FH));
+  add('Load-bearing wall (refend)', 'flat', box(D1, X(519), Y(745), -20, 0, FH));
+  add('Load-bearing wall (refend)', 'flat', box(D0, D1, Y(745), -20, DH, FH));
+  Wl('Façade (bedroom)', 105, 262, 75, 120); Wl('Façade (bedroom)', 262, 383, 75, 120, 0, 95); Wl('Façade (bedroom)', 262, 383, 75, 120, 245, FH); Wl('Façade (bedroom)', 383, 532, 75, 120);
+  Wl('Outer wall', 105, 149, 120, 900);
+  Wl('Load-bearing wall (bedroom)', 149, 437, 700, 745); Wl('Load-bearing wall (bedroom)', 437, 519, 700, 745, 204, FH);
+  Wl("Partition (salle d'eau)", 410, 422, 745, 755); Wl("Partition (salle d'eau)", 410, 422, 845, 857); Wl("Partition (salle d'eau)", 410, 422, 755, 845, 204, FH);
+  Wl("Wall (salle d'eau)", 105, 425, 857, 900);
+  Wl('Wall to the landing (entrance)', 380, 425, 880, 895); Wl('Wall to the landing (entrance)', 380, 425, 975, 985); Wl('Wall to the landing (entrance)', 380, 425, 895, 975, 204, FH);
+  Wl('Partition (bathroom door)', 380, 432, 985, 998); Wl('Partition (bathroom door)', 505, 657, 985, 998); Wl('Partition (bathroom door)', 432, 505, 985, 998, 204, FH);
+  Wl('Wall (bathroom)', 380, 425, 998, 1170);
+  Wl('Wall (bathroom, step)', 412, 457, 1170, 1375);
+  [[457, 475], [505, 548], [617, 733], [852, 1035]].forEach(([a, b]) => Wl('Façade (courtyard)', a, b, 1330, 1375));
+  [[475, 505, 195, 225], [548, 617, 110, 230], [733, 852, 95, 245]].forEach(([a, b, lo, hi]) => { Wl('Façade (courtyard)', a, b, 1330, 1375, 0, lo); Wl('Façade (courtyard)', a, b, 1330, 1375, hi, FH); });
+  Wl('Partition (bedroom 2)', 657, 669, 745, 820); Wl('Partition (bedroom 2)', 657, 669, 905, 1330); Wl('Partition (bedroom 2)', 657, 669, 820, 905, 204, FH);
+  Wl('Party wall (mitoyen)', 992, 1035, 700, 1375);
+
+  // ---------- bathroom (old kitchen + WC), from the sketch ----------
+  const bxL = X(657), bxR = X(425), bxJ = X(457), byT = Y(998), byJ = Y(1170), byF = Y(1330);   // inner faces
+  const TT = 0.8, TH = 240;                                     // tile skin thickness, tiled height
+  const tile = (n, b, g = 'tile') => add(n, g, b, '10 × 10 cm glazed tiles, a row of relief tiles at 2.00–2.10 m');
+  add('Bathroom floor', 'tilefloor', box(bxL, bxR, byJ, byT, 0, 0.4), '30 cm floor tiles');
+  add('Bathroom floor', 'tilefloor', box(bxL, bxJ, byF, byJ, 0, 0.4), '30 cm floor tiles');
+  { const wins = [[X(617), X(548), 110, 230], [X(505), X(475), 195, 225]].sort((a, b) => a[0] - b[0]); let x = bxL;
+    wins.forEach(([a, b, lo, hi]) => { tile('Tiles – window wall', box(x, a, byF, byF + TT, 0, TH)); tile('Tiles – window wall', box(a, b, byF, byF + TT, 0, lo)); tile('Tiles – window wall', box(a, b, byF, byF + TT, hi, TH)); x = b; });
+    tile('Tiles – window wall', box(x, bxJ - TT, byF, byF + TT, 0, TH)); }
+  tile('Tiles – shower wall', box(bxJ - TT, bxJ, byF + TT, byJ, 0, TH));
+  // bath across the window wall, wall to wall, tiled front with the patterned band
+  const ba0 = bxL + TT, ba1 = bxJ - TT, bb0 = byF + TT + 10, bb1 = bb0 + 70, BH = 62;
+  // one row of flat tiles along the window wall, at the bath rim, then the bath
+  tile('Tiled ledge along the window wall', box(ba0, ba1, byF + TT, bb0, 0, BH), 'tileFix');
+  add('Bath front (tiled)', 'tileApron', box(ba0, ba1, bb1 - 1.8, bb1, 0, BH - 2), 'Bath front: 6 rows of 10 cm tiles, the second row from the top in relief tiles');
+  const ix0 = ba0 + 10, ix1 = ba1 - 10, iy0 = bb0 + 8, iy1 = bb1 - 8, bi = 'Bath 170 × 70 cm';
+  add('Bath rim', 'bath', box(ba0, ba1, iy1, bb1, BH - 2, BH), bi); add('Bath rim', 'bath', box(ba0, ba1, bb0, iy0, BH - 2, BH), bi);
+  add('Bath rim', 'bath', box(ba0, ix0, iy0, iy1, BH - 2, BH), bi); add('Bath rim', 'bath', box(ix1, ba1, iy0, iy1, BH - 2, BH), bi);
+  add('Bath', 'bath', box(ix0, ix1, iy0, iy1, 14, 16), bi);
+  add('Bath', 'bath', box(ix0, ix1, iy0, iy0 + 1.5, 16, BH - 2), bi); add('Bath', 'bath', box(ix0, ix1, iy1 - 1.5, iy1, 16, BH - 2), bi);
+  add('Bath', 'bath', box(ix0, ix0 + 1.5, iy0, iy1, 16, BH - 2), bi); add('Bath', 'bath', box(ix1 - 1.5, ix1, iy0, iy1, 16, BH - 2), bi);
+  // shower over the bath, on the step wall
+  const blk = 0x222222, sy = bb0 + 30, sx = bxJ - TT;
+  add('Shower rail', 'bath', box(sx - 3, sx - 1.5, sy - 1, sy + 1, 80, 205), 'Shower over the bath', blk);
+  add('Shower arm', 'bath', box(sx - 22, sx, sy - 1, sy + 1, 205, 207), 'Shower over the bath', blk);
+  add('Shower head', 'bath', box(sx - 30, sx - 14, sy - 8, sy + 8, 200, 202.5), 'Shower head', blk);
+  add('Bath mixer', 'bath', box(sx - 6, sx, sy - 15, sy + 15, 72, 77), 'Bath and shower mixer', blk);
+  add('Bath spout', 'bath', box(sx - 14, sx, sy - 1, sy + 1, 64, 66), 'Bath spout', blk);
+  // low tiled boxing along the left wall with a ledge on top, the vanity in front of it
+  const lx0 = bxL + TT, lx1 = lx0 + 10, wood = 0xd8b48a, vy0 = bb1, vy1 = byT, LH = 120;
+  // left wall tiled around the bath, up to the low wall
+  tile('Tiles – left wall (bath)', box(bxL, bxL + TT, byF, vy0 + 10, 0, TH));
+  // low wall at the bath end and the boxing behind the sink: same height, 1 tile deep, 3 tiles above the vanity top
+  tile('Low wall at the end of the bath', box(lx0, lx0 + 72, vy0, vy0 + 10, 0, LH), 'tileFix');
+  tile('Shelf behind the basin (tiled boxing)', box(lx0, lx1, vy0 + 10, vy1, 0, LH), 'tileFix');
+  const vx1 = lx1 + 62;
+  add('Vanity top', 'bath', box(lx1, vx1, vy0 + 10, vy1, 86, 90), `Wooden worktop ${(vy1 - vy0 - 10).toFixed(0)} × 62 cm at 90 cm, over the washing machine`, wood);
+  // wooden cabinet doors with small brass knobs under the worktop (the washing machine stays open)
+  { const ply = 0xa86a3e, brass = 0xc9a24a, dx = vx1 - 3, c0 = vy0 + 10, c1 = byT - 62.5, n = 3, w = (c1 - c0) / n;
+    add('Cabinet plinth', 'bath', box(lx1, dx - 6, c0, c1, 0, 9), 'Recessed plinth', 0x6f4a2e);
+    add('Cabinet side', 'bath', box(lx1, dx, c1, c1 + 1.8, 0, 86), 'Cabinet side next to the washing machine', ply);
+    for (let i = 0; i < n; i++) {
+      const a = c0 + i * w + 0.2, z1 = 85.5;
+      add('Cabinet door', 'bath', box(dx, dx + 1.9, a, a + w - 0.4, 9.5, z1), `Wooden door ${(w - 0.4).toFixed(0)} × ${(z1 - 9.5).toFixed(0)} cm`, ply);
+      const ky = i % 2 ? a + 4 : a + w - 4.4;
+      add('Brass knob', 'bath', box(dx + 1.9, dx + 3.4, ky - 0.9, ky + 0.9, z1 - 7.5, z1 - 5.7), 'Small brass knob', brass);
+    } }
+  const bcy = (vy0 + 10 + vy1 - 62) / 2;
+  add('Basin', 'bath', box(lx1 + 6, vx1 - 4, bcy - 28, bcy + 28, 90, 102), 'Countertop basin 56 × 39 cm');
+  add('Basin bowl', 'bath', box(lx1 + 9, vx1 - 7, bcy - 25, bcy + 25, 102, 102.2), 'Basin', 0xdfe3e6);
+  add('Basin tap', 'bath', box(lx1, lx1 + 15, bcy - 1, bcy + 1, 110, 112), 'Wall-mounted tap', blk);
+  add('Basin tap', 'bath', box(lx1 + 13, lx1 + 15, bcy - 1, bcy + 1, 106, 112), 'Wall-mounted tap', blk);
+  add('Tap handle', 'bath', box(lx1, lx1 + 2.5, bcy - 18, bcy - 14, 108, 112), 'Tap handle', blk);
+  add('Tap handle', 'bath', box(lx1, lx1 + 2.5, bcy + 14, bcy + 18, 108, 112), 'Tap handle', blk);
+  // washing machine in the corner by the door, on the vanity side (from the new plan)
+  { const mx0 = bxL + TT + 10.5, my1 = byT - 1;
+    add('Washing machine', 'bath', box(mx0, mx0 + 60, my1 - 60, my1, 0, 85), 'Washing machine 60 × 60 cm');
+    const cx = mx0 + 60.1, cyy = my1 - 30, rr = 15, c = [];
+    for (let k2 = 0; k2 < 24; k2++) c.push([cyy + rr * Math.cos(k2 * Math.PI / 12), 45 + rr * Math.sin(k2 * Math.PI / 12)]);
+    add('Washing machine door', 'bath', prism(c.map(([y, z]) => [y, z]), 'xy', 0, 1).map(t => t.map(([y, z, w]) => [cx + w * 0.4, y, z])), 'Washing machine', 0x3a3f44); }
+
+  {
+  // ---------- kitchen (old bedroom), from the IKEA plan ----------
+  // IKEA dimensions in mm: along the outer wall from the façade, and along the refend from the outer wall
+  const KX = e => X(149) - e / 10, KY = d => Y(120) - d / 10, WTP = 0xc49a6c, FR = 0xf1efe9, APP = 0x2a2c2f;
+  const kz = 88, kd = 60;
+  const kInfo = { 7: 'Base unit 60', 6: 'Oven 60, hob above', 5: 'Base unit 60', 4: 'Dishwasher 45', 3: 'Sink unit 60', 2: 'Corner unit' };
+  [[7, 884, 1484], [6, 1484, 2084], [5, 2084, 2684], [4, 2684, 3134], [3, 3134, 3734], [2, 3734, 5010]].forEach(([n, d0, d1]) => {
+    const y0 = KY(d1), y1 = KY(d0), x1 = KX(0), x0 = KX(kd * 10);
+    add(`Kitchen unit ${n}`, 'kitchen', box(x0 + 2, x1, y0, y1, 10, kz), kInfo[n], 0xe6e3dc);
+    add(`Kitchen front ${n}`, 'kitchen', box(x0, x0 + 2, y0 + 0.2, y1 - 0.2, 10, kz - 0.3), kInfo[n], n === 6 ? APP : 0xc99a3a);
+    if (n === 6) add('Oven', 'kitchen', box(x0 - 0.2, x0, y0 + 4, y1 - 4, 50, 80), 'Oven', 0x111214);
+  });
+  [[1, 675, 1475]].forEach(([n, e0, e1]) => {
+    add(`Kitchen unit ${n}`, 'kitchen', box(KX(e1), KX(e0), 0, kd - 2, 10, kz), 'Base unit 80', 0xe6e3dc);
+    add(`Kitchen front ${n}`, 'kitchen', box(KX(e1) + 0.2, KX(e0) - 0.2, kd - 2, kd, 10, kz - 0.3), 'Base unit 80', 0xc99a3a);
+  });
+  add('Plinth', 'kitchen', box(KX(kd * 10) + 4, KX(0), 0, KY(884), 0, 10), 'Plinth', 0xcfcac0);
+  add('Plinth', 'kitchen', box(KX(1475), KX(kd * 10), 0, kd - 4, 0, 10), 'Plinth', 0xcfcac0);
+  add('Worktop', 'kitchen', box(KX(kd * 10 + 20), KX(0), 0, KY(884), kz, kz + 3), 'Worktop, top at 91 cm', WTP);
+  add('Worktop', 'kitchen', box(KX(1475), KX(kd * 10 + 20), 0, kd + 2, kz, kz + 3), 'Worktop, top at 91 cm', WTP);
+  // hob over the oven, sink over unit 3
+  const hy = (KY(1484) + KY(2084)) / 2, hx = KX(310);
+  add('Hob', 'kitchen', box(hx - 26, hx + 26, hy - 29, hy + 29, kz + 3, kz + 3.6), 'Induction hob', 0x111214);
+  const sy_ = (KY(3134) + KY(3734)) / 2;
+  add('Sink', 'kitchen', box(hx - 22, hx + 22, sy_ - 25, sy_ + 25, kz + 3, kz + 3.2), 'Sink', 0xb9bec4);
+  add('Kitchen tap', 'kitchen', box(KX(0) - 9, KX(0) - 6, sy_ - 1.5, sy_ + 1.5, kz + 3, kz + 35), 'Tap', APP);
+  add('Kitchen tap', 'kitchen', box(KX(0) - 24, KX(0) - 6, sy_ - 1.5, sy_ + 1.5, kz + 32, kz + 35), 'Tap', APP);
+  // 60 cm splashback all along, shelf on top, hood over the hob
+  const sz0 = kz + 3, sz1 = sz0 + 60;
+  add('Splashback', 'splash', box(KX(0) - 1, KX(0), 0, KY(884), sz0, sz1), '60 cm splashback');
+  add('Splashback', 'splash', box(KX(1475), KX(0) - 1, 0, 1, sz0, sz1), '60 cm splashback');
+  const sh = (x0, x1, y0, y1) => add('Shelf over the splashback', 'kitchen', box(x0, x1, y0, y1, sz1, sz1 + 3), 'Shelf at the top of the splashback, 20 cm deep', WTP);
+  sh(KX(200), KX(0) - 1, 0, hy - 32); sh(KX(200), KX(0) - 1, hy + 32, KY(884)); sh(KX(1475), KX(200), 1, 21);
+  add('Hood', 'kitchen', box(hx - 25, KX(0) - 1, hy - 30, hy + 30, sz1, sz1 + 12), 'Hood over the hob, its underside level with the shelf', 0x8d9399);
+  add('Hood chimney', 'kitchen', box(KX(0) - 26, KX(0) - 1, hy - 13, hy + 13, sz1 + 12, CEIL), 'Hood chimney', 0x8d9399);
+
+  // fridge column at the end of the run along the load-bearing wall, before the door
+  { const fx0 = KX(2085), fx1 = KX(1480);
+    add('Fridge', 'kitchen', box(fx0, fx1, 0, 63, 0, 200), 'Fridge-freezer column 60 × 65 × 200 cm', FR);
+    add('Fridge door line', 'kitchen', box(fx0 + 0.5, fx1 - 0.5, 63, 63.3, 129.5, 130.5), 'Fridge', 0xbdb8ae);
+    add('Fridge handle', 'kitchen', box(fx0 + 4, fx0 + 6, 63, 65, 80, 120), 'Fridge', APP);
+    add('Fridge handle', 'kitchen', box(fx0 + 4, fx0 + 6, 63, 65, 140, 175), 'Fridge', APP); }
+  // rounded open oak shelves at the window end of the run, worktop following the curve
+  { const x0 = KX(kd * 10), x1 = KX(0), y0 = KY(884), L = 35, r = 35, oak = 0xc89a66;
+    const shape = (inset, ext) => { const pts = [[x1, y0], [x1, y0 + L + ext]];
+      for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 + i * Math.PI / 16; pts.push([x0 + inset - ext + r + r * Math.cos(a) * 1, y0 + (L + ext - r) + r * Math.sin(a)]); }
+      pts.push([x0 + inset - ext, y0]); return pts; };
+    const sp = shape(0, 0);
+    [10, 40, 70].forEach(z => add('Rounded open shelf', 'kitchen', prism(sp, 'xy', z, z + 2.5), 'Open oak shelves with a rounded end', oak));
+    add('Worktop (rounded end)', 'kitchen', prism(shape(-2, 2), 'xy', kz, kz + 3), 'Worktop, rounded at the window end', WTP);
+    add('Plinth (rounded end)', 'kitchen', prism(shape(4, -3), 'xy', 0, 10), 'Plinth', 0xcfcac0);
+    add('Shelf side panel', 'kitchen', box(x0 + 2, x1, y0 - 1.8, y0, 10, kz), 'Side of the last unit', oak);
+    // floating oak shelf above, rounded at the window end
+    const fs = []; const fx0 = KX(250), fy0 = KY(884) - 80, fy1 = y0 + L, fr = 22;
+    fs.push([x1, fy0], [x1, fy1]);
+    for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 + i * Math.PI / 16; fs.push([fx0 + fr + fr * Math.cos(a), fy1 - fr + fr * Math.sin(a)]); }
+    fs.push([fx0, fy0]);
+  }
+
+  // ---------- salle d'eau: WC and small basin (from the new plan) ----------
+  const sx0 = X(149), sTop = Y(745), sBot = Y(857);
+  add("Cupboard (salle d'eau)", 'bath', box(sx0 - 50, sx0, sBot, sTop, 0, 220), 'Storage cupboard', FR);
+  const wcx = sx0 - 88;
+  add('WC cistern', 'bath', box(wcx - 19, wcx + 19, sBot, sBot + 18, 0, 80), 'WC');
+  add('WC', 'bath', box(wcx - 18, wcx + 18, sBot + 18, sBot + 66, 0, 40), 'WC');
+  add('WC seat', 'bath', box(wcx - 18, wcx + 18, sBot + 18, sBot + 66, 40, 42.5), 'WC');
+  const bsx = sx0 - 144;
+  add("Basin (salle d'eau)", 'bath', box(bsx - 22, bsx + 22, sTop - 32, sTop, 78, 90), 'Small basin');
+
+  }
+  for (const pt of parts) if (pt.name.startsWith('Riser')) { pt.col = p.riserCol; pt.info = 'Riser (contremarche) · painted yellow'; }
+  return { parts, C, levels, rows, allLevels, bws, deepTops, bw, zs, clear, RW, D0 };
+}
+
+const api = { C, build };
+if (typeof module !== 'undefined') module.exports = api; else root.STAIR = api;
+})(this);
