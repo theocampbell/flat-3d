@@ -141,12 +141,12 @@ function build(p) {
   // deep (under the flight) get tall openings; mostly-shallow rows stay at 25 cm max (poche, standard books).
   const TALL = [35, 42, 30, 38], SHORT = [26, 30, 24, 28, 30, 25];
   const n0 = Math.max(2, nb - 1);   // bottom row: fewer, wider compartments
-  const k = p.spacing / 30, levels = [8];
+  const k = p.spacing / 30, B0 = p.baseDoors ? 0 : 8, levels = [B0];   // with floor-length doors the cabinets sit right on the floor
   const CUS = Array.isArray(p.layout) && p.layout.length ? p.layout : null;
   if (CUS) {   // custom rows, bottom to top: { h: clear height, n: compartments, s: shifted by half }
-    let h = 8;
+    let h = B0;
     for (let r = 0; r < CUS.length - 1; r++) { const nh = h + th + Math.max(12, +CUS[r].h || 0); if (nh + th > CEIL - 12) break; levels.push(nh); h = nh; }
-  } else { let h = 8, i = 0, ti = 0, si = 0;
+  } else { let h = B0, i = 0, ti = 0, si = 0;
     while (true) {
       const rem = CEIL - (h + th);
       let gap, tall;
