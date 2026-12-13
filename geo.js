@@ -265,12 +265,12 @@ function build(p) {
 
   // ---------- bathroom (old kitchen + WC), from the sketch ----------
   const bxL = X(657), bxR = X(425), bxJ = X(457), byT = Y(998), byJ = Y(1170), byF = Y(1330);   // inner faces
-  const TT = 0.8, TH = 240;                                     // tile skin thickness, tiled height
+  const TT = 0.8, TH = 190;   // tiles stop one row above the relief row                                     // tile skin thickness, tiled height
   const tile = (n, b, g = 'tile') => add(n, g, b, '10 × 10 cm glazed tiles, a row of relief tiles at 1.70–1.80 m (shoulder height)');
   add('Bathroom floor', 'tilefloor', box(bxL, bxR, byJ, byT, 0, 0.4), '30 cm floor tiles');
   add('Bathroom floor', 'tilefloor', box(bxL, bxJ, byF, byJ, 0, 0.4), '30 cm floor tiles');
   { const wins = [[X(617), X(548), 105, 258], [X(505), X(475), 195, 225]].sort((a, b) => a[0] - b[0]); let x = bxL;
-    wins.forEach(([a, b, lo, hi]) => { tile('Tiles – window wall', box(x, a, byF, byF + TT, 0, TH)); tile('Tiles – window wall', box(a, b, byF, byF + TT, 0, lo)); if (hi < TH) tile('Tiles – window wall', box(a, b, byF, byF + TT, hi, TH)); x = b; });
+    wins.forEach(([a, b, lo, hi]) => { tile('Tiles – window wall', box(x, a, byF, byF + TT, 0, TH)); tile('Tiles – window wall', box(a, b, byF, byF + TT, 0, Math.min(lo, TH))); if (hi < TH) tile('Tiles – window wall', box(a, b, byF, byF + TT, hi, TH)); x = b; });
     tile('Tiles – window wall', box(x, bxJ - TT, byF, byF + TT, 0, TH)); }
   tile('Tiles – shower wall', box(bxJ - TT, bxJ, byF + TT, byJ, 0, TH));
   // bath across the window wall, wall to wall, tiled front with the patterned band
