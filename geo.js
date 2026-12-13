@@ -312,14 +312,14 @@ function build(p) {
   // left wall tiled around the bath, up to the low wall
   tile('Tiles – left wall (bath)', box(bxL, bxL + TT, byF, vy0 + 10, 0, TH));
   // low wall at the bath end and the boxing behind the sink: same height, 1 tile deep, 3 tiles above the vanity top
-  tile('Low wall at the end of the bath', box(lx0, lx0 + 72, vy0, vy0 + 10, 0, LH), 'tileFix');
-  tile('Shelf behind the basin (tiled boxing)', box(lx0, lx1, vy0 + 10, vy1, 0, LH), 'tileFix');
-  const vx1 = lx1 + 62;
-  add('Vanity top', 'bath', box(lx1, vx1, vy0 + 10, vy1, 86, 90), `Wooden worktop ${(vy1 - vy0 - 10).toFixed(0)} × 62 cm at 90 cm, over the washing machine`, wood);
+  tile('Low wall at the end of the bath', box(lx0, lx0 + 62, vy0, vy0 + 10, 0, LH), 'tileFix');
+  tile('Shelf behind the basin (tiled upstand on the worktop)', box(lx0, lx1, vy0 + 10, vy1, 90, LH), 'tileFix');
+  const vx1 = lx0 + 62;
+  add('Vanity top', 'bath', box(lx0, vx1, vy0 + 10, vy1, 86, 90), `Wooden worktop ${(vy1 - vy0 - 10).toFixed(0)} × 62 cm at 90 cm, over the washing machine`, wood);
   // wooden cabinet doors with small brass knobs under the worktop (the washing machine stays open)
   { const ply = 0xa86a3e, brass = 0xc9a24a, dx = vx1 - 3, c0 = vy0 + 10, c1 = byT - 62.5, n = 3, w = (c1 - c0) / n;
-    add('Cabinet plinth', 'bath', box(lx1, dx - 6, c0, c1, 0, 9), 'Recessed plinth', 0x6f4a2e);
-    add('Cabinet side', 'bath', box(lx1, dx, c1, c1 + 1.8, 0, 86), 'Cabinet side next to the washing machine', ply);
+    add('Cabinet plinth', 'bath', box(lx0, dx - 6, c0, c1, 0, 9), 'Recessed plinth', 0x6f4a2e);
+    add('Cabinet side', 'bath', box(lx0, dx, c1, c1 + 1.8, 0, 86), 'Cabinet side next to the washing machine', ply);
     for (let i = 0; i < n; i++) {
       const a = c0 + i * w + 0.2, z1 = 85.5;
       add('Cabinet door', 'bath', box(dx, dx + 1.9, a, a + w - 0.4, 9.5, z1), `Wooden door ${(w - 0.4).toFixed(0)} × ${(z1 - 9.5).toFixed(0)} cm`, ply);
@@ -327,14 +327,14 @@ function build(p) {
       add('Brass knob', 'bath', box(dx + 1.9, dx + 3.4, ky - 0.9, ky + 0.9, z1 - 7.5, z1 - 5.7), 'Small brass knob', brass);
     } }
   const bcy = (vy0 + 10 + vy1 - 62) / 2;
-  add('Basin', 'bath', box(lx1 + 6, vx1 - 4, bcy - 28, bcy + 28, 90, 102), 'Countertop basin 56 × 39 cm');
+  add('Basin', 'bath', box(lx1 + 6, vx1 - 4, bcy - 28, bcy + 28, 90, 102), 'Countertop basin 56 × 42 cm');
   add('Basin bowl', 'bath', box(lx1 + 9, vx1 - 7, bcy - 25, bcy + 25, 102, 102.2), 'Basin', 0xdfe3e6);
   add('Basin tap', 'bath', box(lx1, lx1 + 15, bcy - 1, bcy + 1, 110, 112), 'Wall-mounted tap', blk);
   add('Basin tap', 'bath', box(lx1 + 13, lx1 + 15, bcy - 1, bcy + 1, 106, 112), 'Wall-mounted tap', blk);
   add('Tap handle', 'bath', box(lx1, lx1 + 2.5, bcy - 18, bcy - 14, 108, 112), 'Tap handle', blk);
   add('Tap handle', 'bath', box(lx1, lx1 + 2.5, bcy + 14, bcy + 18, 108, 112), 'Tap handle', blk);
   // washing machine in the corner by the door, on the vanity side (from the new plan)
-  { const mx0 = bxL + TT + 10.5, my1 = byT - 1;
+  { const mx0 = bxL + TT + 1, my1 = byT - 1;
     add('Washing machine', 'bath', box(mx0, mx0 + 60, my1 - 60, my1, 0, 85), 'Washing machine 60 × 60 cm');
     const cx = mx0 + 60.1, cyy = my1 - 30, rr = 15, c = [];
     for (let k2 = 0; k2 < 24; k2++) c.push([cyy + rr * Math.cos(k2 * Math.PI / 12), 45 + rr * Math.sin(k2 * Math.PI / 12)]);
