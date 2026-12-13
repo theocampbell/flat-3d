@@ -86,14 +86,14 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
   <h2>Bookshelf</h2>
   <div class="layers" role="radiogroup" aria-label="Shelf layout"><label><input type="radio" name="lay" value="auto" checked> Automatic layout</label><label><input type="radio" name="lay" value="custom"> Custom rows</label></div>
   <div id="rowsEd" hidden>
-    <p class="note">Rows from top to bottom. Height is the clear opening in cm, the top row takes what is left. Compartments are counted across the full width; "Shift" moves the uprights by half a compartment. The bottom row holds the sliding-door cabinets. Your rows are remembered in this browser. Shelf spacing, compartments per row, cabinet height and “varied” only apply to the automatic layout.</p>
+    <p class="note">Rows from top to bottom. Height is the clear opening in cm, the top row takes what is left. Compartments are counted across the full width; "Shift" moves the uprights by half a compartment. The bottom row holds the sliding-door cabinets. Your rows are remembered in this browser. The number of rows, compartments per row, cabinet height and “varied” only apply to the automatic layout.</p>
     <div id="rowsList"></div>
     <div class="layers" style="margin-top:8px"><button type="button" id="rowAdd">Add a row</button><button type="button" id="rowReset">Start again from automatic</button></div>
     <p class="note" id="rowsNote"></p>
   </div>
   <div id="autoCtl">
   <div class="sl"><label for="deep">Depth under the stair</label><output id="deepO"></output><input id="deep" type="range" min="20" max="90" step="1" value="57"></div>
-  <div class="sl"><label for="spacing">Shelf spacing (scale)</label><output id="spacingO"></output><input id="spacing" type="range" min="24" max="40" step="1" value="30"></div>
+  <div class="sl"><label for="nRows">Open shelf rows above the cabinets</label><output id="nRowsO"></output><input id="nRows" type="range" min="3" max="12" step="1" value="7"></div>
   <div class="sl"><label for="bays">Compartments per row</label><output id="baysO"></output><input id="bays" type="range" min="2" max="6" step="1" value="4"></div>
   <div class="sl"><label for="baseH">Bottom cabinet height</label><output id="baseHO"></output><input id="baseH" type="range" min="38" max="61" step="1" value="50"></div>
   <div class="layers"><label><input type="checkbox" id="varied" checked> Varied heights, staggered uprights</label><label><input type="checkbox" id="baseDoors" checked> Sliding doors on the bottom row</label><label><input type="checkbox" id="passage" checked> Secret passage (bottom left)</label><label><input type="checkbox" id="stairBack" checked> Back panel on the stair side</label></div>
@@ -256,9 +256,9 @@ $('#rowAdd').addEventListener('click', () => { if (!custom) return; custom.splic
 $('#rowReset').addEventListener('click', () => { custom = null; rebuild(true); });
 document.querySelectorAll('input[name=lay]').forEach(r => r.addEventListener('change', () => { layMode = document.querySelector('input[name=lay]:checked').value; saveLay(); rebuild(); }));
 function rebuild() {
-  const p = { layout: layMode === 'custom' && custom ? custom : null, deep: +$('#deep').value, spacing: +$('#spacing').value, bays: +$('#bays').value, stairBack: $('#stairBack').checked, varied: $('#varied').checked, passage: $('#passage').checked, baseDoors: $('#baseDoors').checked, baseH: +$('#baseH').value, cupL: +$('#cupL').value, wallDist: +$('#wallDist').value, cupDoors: $('#cupDoors').checked };
+  const p = { layout: layMode === 'custom' && custom ? custom : null, deep: +$('#deep').value, nRows: +$('#nRows').value, bays: +$('#bays').value, stairBack: $('#stairBack').checked, varied: $('#varied').checked, passage: $('#passage').checked, baseDoors: $('#baseDoors').checked, baseH: +$('#baseH').value, cupL: +$('#cupL').value, wallDist: +$('#wallDist').value, cupDoors: $('#cupDoors').checked };
   $('#cupLO').textContent = p.cupL + ' cm'; $('#baseHO').textContent = p.baseH + ' cm'; $('#wallDistO').textContent = p.wallDist + ' cm';
-  $('#deepO').textContent = p.deep + ' cm'; $('#spacingO').textContent = p.spacing + ' cm'; $('#baysO').textContent = p.bays;
+  $('#deepO').textContent = p.deep + ' cm'; $('#nRowsO').textContent = p.nRows; $('#baysO').textContent = p.bays;
   for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); }
   meshes = [];
   let r = build(p);
@@ -273,11 +273,11 @@ function rebuild() {
     if (GROUPS[part.group].op >= 1) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), ['tile'].includes(part.group) ? edgeClip : edgeMat); m.add(e); }
   }
   const gaps = r.rows.map(w => w.zt - w.zb), up = gaps.slice(1);
-  $('#shelfNote').textContent = `${r.levels.length} shelves running the full width.` + (p.baseDoors ? ` Bottom row: cabinets ${(r.bws[0] ? (199 / r.bws[0]).toFixed(0) : "")} cm wide × ${gaps[0].toFixed(0)} cm high with coloured sliding doors` + (p.passage ? ', the left one hiding the secret passage.' : '.') : '') + ` Above: openings from ${Math.min(...up).toFixed(0)} to ${Math.max(...up).toFixed(0)} cm. The tall ones (30–42 cm) are only where the shelves go deep under the flight. The shallow shelves (about 23 cm deep) stay at 30 cm or less.` + (p.varied ? ` Every other row is shifted by half a compartment (${r.bw.toFixed(0)} cm), like brickwork.` : '');
+  $('#shelfNote').textContent = `${r.levels.length} shelves running the full width.` + (p.baseDoors ? ` Bottom row: cabinets ${(r.bws[0] ? (199 / r.bws[0]).toFixed(0) : "")} cm wide × ${gaps[0].toFixed(0)} cm high with coloured sliding doors` + (p.passage ? ', the left one hiding the secret passage.' : '.') : '') + ` Above: openings from ${Math.min(...up).toFixed(0)} to ${Math.max(...up).toFixed(0)} cm. ` + (Math.max(...up.slice(1)) > 30.5 ? ' Some shallow rows are over 30 cm: add a row.' : ' The shallow rows are 30 cm or less.') + `` + (p.varied ? ` Every other row is shifted by half a compartment (${r.bw.toFixed(0)} cm), like brickwork.` : '');
   $('#cupNote').textContent = (r.clear < 0 ? `The cupboard runs ${(-r.clear).toFixed(0)} cm past the door frame: make it narrower or move the wall. ` : `${r.clear.toFixed(0)} cm between the cupboard doors and the entrance door frame. `) + `The cupboard sits under the top of the flight, 73 cm wide like the stair, with no back wall: the space behind the deep shelves stays open for suitcases. Its doors are in the end by the far post, facing the entrance, so they are on your left as you walk out. From the room you only see the bookshelf. The entrance door is 83 cm wide, 5 cm from the bedroom partition.`;
   picked = null; $('#pick').style.display = 'none';
 }
-['deep', 'spacing', 'bays', 'stairBack', 'varied', 'passage', 'baseDoors', 'baseH', 'cupL', 'wallDist', 'cupDoors'].forEach(id => $('#' + id).addEventListener('input', rebuild));
+['deep', 'nRows', 'bays', 'stairBack', 'varied', 'passage', 'baseDoors', 'baseH', 'cupL', 'wallDist', 'cupDoors'].forEach(id => $('#' + id).addEventListener('input', rebuild));
 $('#layers').addEventListener('change', e => { const k = e.target.dataset.g; if (!k) return; groups[k].visible = e.target.checked; for (const c in GROUPS) if (GROUPS[c].parent === k) groups[c].visible = e.target.checked; });
 
 // views

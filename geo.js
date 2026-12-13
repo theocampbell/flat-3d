@@ -27,7 +27,7 @@ function prism(poly, plane, a0, a1) {
 const box = (x0, x1, y0, y1, z0, z1) => prism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'xy', z0, z1);
 
 function build(p) {
-  p = Object.assign({ baseH: 50, riserCol: 0xc99a3a, deep: 57, spacing: 30, bays: 4, stairBack: true, varied: true, passage: true, baseDoors: true, cupL: 60, wallDist: 100.5, cupDoors: true }, p || {});
+  p = Object.assign({ nRows: 7, baseH: 50, riserCol: 0xc99a3a, deep: 57, spacing: 30, bays: 4, stairBack: true, varied: true, passage: true, baseDoors: true, cupL: 60, wallDist: 100.5, cupDoors: true }, p || {});
   const { R, G, W, T, CEIL, F2F } = C;
   const parts = [];
   const add = (name, group, tris, info, col) => parts.push({ name, group, tris, info: info || '', col });
@@ -141,37 +141,21 @@ function build(p) {
   // deep (under the flight) get tall openings; mostly-shallow rows stay at 25 cm max (poche, standard books).
   const TALL = [35, 42, 30, 38], SHORT = [26, 30, 24, 28, 30, 25];
   const n0 = Math.max(2, nb - 1);   // bottom row: fewer, wider compartments
-  const k = p.spacing / 30, B0 = p.baseDoors ? 0 : 8, levels = [B0];   // with floor-length doors the cabinets sit right on the floor
+  const B0 = p.baseDoors ? 0 : 8, levels = [B0];   // with floor-length doors the cabinets sit right on the floor
   const CUS = Array.isArray(p.layout) && p.layout.length ? p.layout : null;
   if (CUS) {   // custom rows, bottom to top: { h: clear height, n: compartments, s: shifted by half }
     let h = B0;
     for (let r = 0; r < CUS.length - 1; r++) { const nh = h + th + Math.max(12, +CUS[r].h || 0); if (nh + th > CEIL - 12) break; levels.push(nh); h = nh; }
-  } else { let h = B0, i = 0, ti = 0, si = 0;
-    while (true) {
-      const rem = CEIL - (h + th);
-      let gap, tall;
-      if (i === 0 && (p.passage || p.baseDoors)) { gap = Math.min(61, p.baseH); tall = true; }  // near-square cabinets; 61 max so the passage stays under the stair
-      else if (!p.varied) { gap = p.spacing; tall = true; }
-      else {
-        const gt = Math.round(TALL[ti % TALL.length] * k);
-        tall = deepOn && dlim - xs(h + th + gt) > 0.5 * SW;
-        gap = tall ? gt : Math.min(30, Math.round(SHORT[si % SHORT.length] * k));
-      }
-      if (!tall && p.varied) {
-        // fill the rest with short rows, all 25 cm or less, slightly varied
-        const n = Math.ceil((rem + th) / (28.5 + th)), avg = (rem - (n - 1) * th) / n;
-        const VAR = [-1.5, 1.5, -0.5, 1, -1, 1];
-        let used = 0;
-        for (let j = 0; j < n - 1; j++) { const g = Math.min(30, avg + VAR[j % VAR.length]); h = h + th + g; used += g; levels.push(h); }
-        break;
-      }
-      if (rem <= (tall ? gap : 30)) break;
-      gap = Math.min(gap, rem - th - 20);
-      if (gap < 18) break;
-      if (i > 0 && p.varied) tall ? ti++ : si++;
-      i++;
-      h = h + th + gap; levels.push(h);
-    } }
+  } else {
+    // automatic: the cabinet row, then p.nRows open rows sharing the rest of the height.
+    // With "varied" on, the lowest open row (deep, under the flight) is a bit taller and the others vary slightly.
+    let h = B0;
+    if (p.passage || p.baseDoors) { h = B0 + th + Math.min(61, p.baseH); levels.push(h); }
+    const N = Math.max(2, Math.round(p.nRows)), rem = CEIL - (h + th) - (N - 1) * th;
+    const WV = [1.25, 0.96, 1.04, 0.97, 1.02, 0.95, 1.03, 0.98, 1.01, 0.96, 1.02, 0.99];
+    const w = Array.from({ length: N }, (_, i) => p.varied ? WV[i % WV.length] : 1), ws = w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < N - 1; i++) { h += th + rem * w[i] / ws; levels.push(h); }
+  }
   // like brickwork: every other row is shifted by half a compartment
   const posFor = r => {
     const out = [];
