@@ -186,7 +186,7 @@ function build(p) {
     for (let i = 1; i < nb + 1; i++) { const f = i - off; if (f > 0 && f < nb) out.push(L0 + f * cwid - th / 2); }
     return out.filter((x, i, a) => x > L0 + 15 && x < L1 - 15 - th && (i === 0 || x - a[i - 1] > 18)).sort((a, b) => a - b);
   };
-  add('Kick plate', 'shelf', box(L0, L1, FY - th, FY, 0, 8));
+  if (!p.baseDoors) add('Kick plate', 'shelf', box(L0, L1, FY - th, FY, 0, 8));
   const rows = [], deepTops = [];
   let maxDeepTop = 0;
   levels.forEach((h, r) => {
@@ -240,13 +240,13 @@ function build(p) {
       // two sliding panels in a double track, set just behind the front face
       const pan = [[xa, xa + half + ov, FY - 4.2, FY - 2.4, 'back'], [xb - half - ov, xb, FY - 2.2, FY - 0.4, 'front']];
       pan.forEach(([x0, x1, y0, y1, w], j) => {
-        add(isPass ? 'Sliding door – secret passage behind' : 'Sliding door', 'shelf', box(x0, x1, y0, y1, r0.zb + 0.4, r0.zt - 0.4),
-          isPass ? 'Slides open like the others: behind it, the passage under the stair' : `Sliding door ${(x1 - x0).toFixed(0)} × ${(r0.zt - r0.zb - 0.8).toFixed(0)} cm (${w} track)`, c);
+        add(isPass ? 'Sliding door – secret passage behind' : 'Sliding door', 'shelf', box(x0, x1, y0, y1, 0.8, r0.zt - 0.4),
+          isPass ? 'Slides open like the others: behind it, the passage under the stair' : `Sliding door ${(x1 - x0).toFixed(0)} × ${(r0.zt - 1.2).toFixed(0)} cm, down to the floor (${w} track)`, c);
         const cx = j === 0 ? x0 + 6 : x1 - 6, cz = r0.zt - 14, rr = 1.9, circ = [];
         for (let k2 = 0; k2 < 16; k2++) circ.push([cx + rr * Math.cos(-k2 * Math.PI / 8), cz + rr * Math.sin(-k2 * Math.PI / 8)]);
         add('Finger hole', 'shelf', prism(circ, 'xz', y1, y1 + 0.2), 'Round finger pull', 0x1c1c1c);
       });
-      add('Door track', 'shelf', box(xa, xb, FY - 4.4, FY, r0.zb - 0.2, r0.zb + 0.4), 'Double sliding track', 0x8a6a48);
+      add('Door track', 'shelf', box(xa, xb, FY - 4.4, FY, 0, 0.6), 'Double sliding track, set in the floor', 0x8a6a48);
     }
   }
   // bottom row under the first board: plinth zone 0..8 closed
