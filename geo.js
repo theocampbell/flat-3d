@@ -190,13 +190,13 @@ function build(p) {
   const rows = [], deepTops = [];
   let maxDeepTop = 0;
   levels.forEach((h, r) => {
-    // board
-    const xd = xs(h);
+    // board (the bottom one sits behind the sliding doors when they go to the floor)
+    const xd = xs(h), bf = r === 0 && p.baseDoors ? FY - 4.4 : FY;
     if (deepOn && xd < dlim - 5) {
-      if (xd > L0) add('Shelf', 'shelf', box(L0, xd, yS, FY, h, h + th), `${(FY - yS).toFixed(0)} cm usable, beside the flight`);
-      add('Deep shelf (under stair)', 'shelf', box(xd, dlim, yDeep, FY, h, h + th), `${p.deep} cm deep under the flight`);
-      add('Shelf', 'shelf', box(dlim, L1, yS, FY, h, h + th), `In front of the coat cupboard · ${(FY - yS).toFixed(0)} cm usable`);
-    } else add('Shelf', 'shelf', box(L0, L1, yS, FY, h, h + th), `${(FY - yS).toFixed(0)} cm usable`);
+      if (xd > L0) add('Shelf', 'shelf', box(L0, xd, yS, bf, h, h + th), `${(FY - yS).toFixed(0)} cm usable, beside the flight`);
+      add('Deep shelf (under stair)', 'shelf', box(xd, dlim, yDeep, bf, h, h + th), `${p.deep} cm deep under the flight`);
+      add('Shelf', 'shelf', box(dlim, L1, yS, bf, h, h + th), `In front of the coat cupboard · ${(FY - yS).toFixed(0)} cm usable`);
+    } else add('Shelf', 'shelf', box(L0, L1, yS, bf, h, h + th), `${(FY - yS).toFixed(0)} cm usable`);
     // row above this board
     const zb = h + th, zt = r + 1 < levels.length ? levels[r + 1] : CEIL;
     const P = posFor(r);
@@ -227,7 +227,7 @@ function build(p) {
     }
     P.forEach(x => {
       const dd = deep && x >= xr - 0.1 && x <= dEnd + 0.1;
-      add('Upright', 'shelf', box(x, x + th, dd ? yDeep : yS, FY, zb, zt));
+      add('Upright', 'shelf', box(x, x + th, dd ? yDeep : yS, r === 0 && p.baseDoors ? FY - 4.4 : FY, zb, zt));
     });
   });
   // bottom row: cabinet doors with a round finger hole, colours as in the inspiration photo
