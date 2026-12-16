@@ -21,6 +21,7 @@ h2{font-size:16px;margin:22px 0 8px;font-weight:700}
 <style>
 .app{min-height:100vh}
 .stage{position:relative;height:100vh;height:100dvh;background:var(--bg)}
+  .ver{position:absolute;left:16px;top:86px;display:flex;gap:6px;z-index:2}
 #ctlBtn{position:absolute;right:16px;top:14px;z-index:3;font-weight:700}
 #ctlBtn[aria-expanded=true]{visibility:hidden}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -40,7 +41,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <section class="stage">
   <div id="load">Loading 3D viewer…</div>
   <canvas id="view" aria-label="3D model of the staircase, steel and bookshelf"></canvas>
-  <div class="top"><h1>Stair 5th → 6th floor</h1><p>15-riser variant with 2 posts · bookshelf framed by the posts · bathroom</p></div>
+  <div class="top"><h1>Stair 5th → 6th floor</h1><p id="sub">Walrave study: 15 risers of 19.8 cm, 43° · bookshelf framed by the posts · bathroom</p></div>
+  <div class="ver" role="group" aria-label="Stair version"><button type="button" data-s="walrave" aria-pressed="true">Walrave · 15 steps</button><button type="button" data-s="builder" aria-pressed="false">Builder · 11 steps</button></div>
   <button type="button" id="ctlBtn" aria-controls="ctl" aria-expanded="false">Controls</button>
   <div id="pick" role="status"></div>
   <div id="dims" aria-hidden="true"></div>
@@ -65,6 +67,7 @@ aside.open{transform:none}
 .figs b{display:block;font-size:24px;line-height:1.1;font-weight:700}
 .figs span{font-size:13px;color:var(--mute)}
 .figs .ok b::after{content:" ✓";color:var(--acc);font-size:16px}
+.figs .bad b{color:#d23a1e}.figs .bad b::after{content:" ✗";font-size:16px}
 .layers{display:flex;flex-wrap:wrap;gap:6px}
 .layers label{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px}
 .layers i{width:12px;height:12px;border-radius:3px;display:inline-block}
@@ -163,12 +166,13 @@ const GROUPS = {
 
 // key figures
 const R = C.R, bl = 2 * R + C.G, pitch = Math.atan(R / C.G) * 180 / Math.PI;
-$('#figs').innerHTML = [
-  ['297 cm', 'floor to floor'], [`15 × ${R.toFixed(1)}`, 'risers (cm)'],
-  [`${C.G} cm`, 'going (giron)'], [`${bl.toFixed(1)} cm`, 'stride 2h + g (60–64)', 'ok'],
-  [`${pitch.toFixed(1)}°`, 'pitch'], ['73 cm', 'stair width'],
-  ['286 × 73', 'floor opening (cm)'], [`${(C.CEIL - R).toFixed(0)} cm`, 'headroom at the starter step'],
-].map(([b, s, c]) => `<div class="${c || ''}"><b>${b}</b><span>${s}</span></div>`).join('');
+const drawFigs = si => { const okB = si.blondel >= 60 && si.blondel <= 64;
+  $('#figs').innerHTML = [
+  ['297 cm', 'floor to floor'], [`${si.NR} × ${si.R.toFixed(1)}`, 'risers (cm)'],
+  [`${si.G.toFixed(1)} cm`, 'going (giron)'], [`${si.blondel.toFixed(1)} cm`, 'stride 2h + g (60–64)', okB ? 'ok' : 'bad'],
+  [`${si.pitch.toFixed(1)}°`, 'pitch', si.pitch > 45 ? 'bad' : ''], ['73 cm', 'stair width'],
+  ['286 × 73', 'floor opening (cm)'], [`${(C.CEIL - si.R).toFixed(0)} cm`, 'headroom at the first step'],
+].map(([b, s, c]) => `<div class="${c || ''}"><b>${b}</b><span>${s}</span></div>`).join(''); };
 
 // layers UI
 $('#layers').innerHTML = Object.entries(GROUPS).filter(([k, g]) => !g.parent).map(([k, g]) =>
@@ -230,7 +234,8 @@ function geomOf(tris) {
   for (const t of tris) for (const v of t) { a[i++] = v[0]; a[i++] = v[1]; a[i++] = v[2]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals(); return g;
 }
-let meshes = [], dimPts = [];
+let meshes = [], dimPts = [], stairV = 'walrave';
+document.querySelector('.ver').addEventListener('click', e => { const v = e.target.dataset.s; if (!v) return; stairV = v; document.querySelectorAll('.ver button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === v)); rebuild(); });
 let layMode = 'auto', custom = null;
 try { const v = JSON.parse(localStorage.getItem('flat3d.layout') || 'null'); if (Array.isArray(v) && v.length) { custom = v; } if (localStorage.getItem('flat3d.layMode') === 'custom' && custom) layMode = 'custom'; } catch (e) {}
 const saveLay = () => { try { localStorage.setItem('flat3d.layout', JSON.stringify(custom)); localStorage.setItem('flat3d.layMode', layMode); } catch (e) {} };
@@ -260,7 +265,7 @@ $('#rowAdd').addEventListener('click', () => { if (!custom) return; custom.splic
 $('#rowReset').addEventListener('click', () => { custom = null; rebuild(true); });
 document.querySelectorAll('input[name=lay]').forEach(r => r.addEventListener('change', () => { layMode = document.querySelector('input[name=lay]:checked').value; saveLay(); rebuild(); }));
 function rebuild() {
-  const p = { layout: layMode === 'custom' && custom ? custom : null, deep: +$('#deep').value, nRows: +$('#nRows').value, bays: +$('#bays').value, stairBack: $('#stairBack').checked, varied: $('#varied').checked, passage: $('#passage').checked, baseDoors: $('#baseDoors').checked, baseH: +$('#baseH').value, cupL: +$('#cupL').value, wallDist: +$('#wallDist').value, cupDoors: $('#cupDoors').checked };
+  const p = { stair: stairV, layout: layMode === 'custom' && custom ? custom : null, deep: +$('#deep').value, nRows: +$('#nRows').value, bays: +$('#bays').value, stairBack: $('#stairBack').checked, varied: $('#varied').checked, passage: $('#passage').checked, baseDoors: $('#baseDoors').checked, baseH: +$('#baseH').value, cupL: +$('#cupL').value, wallDist: +$('#wallDist').value, cupDoors: $('#cupDoors').checked };
   $('#cupLO').textContent = p.cupL + ' cm'; $('#baseHO').textContent = p.baseH + ' cm'; $('#wallDistO').textContent = p.wallDist + ' cm';
   $('#deepO').textContent = p.deep + ' cm'; $('#nRowsO').textContent = p.nRows; $('#baysO').textContent = p.bays;
   for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); }
@@ -281,6 +286,8 @@ function rebuild() {
   $('#cupNote').textContent = (r.clear < 0 ? `The cupboard runs ${(-r.clear).toFixed(0)} cm past the door frame: make it narrower or move the wall. ` : `${r.clear.toFixed(0)} cm between the cupboard doors and the entrance door frame. `) + `The cupboard sits under the top of the flight, 73 cm wide like the stair, with no back wall: the space behind the deep shelves stays open for suitcases. Its doors are in the end by the far post, facing the entrance, so they are on your left as you walk out. From the room you only see the bookshelf. The entrance door is 83 cm wide, 5 cm from the bedroom partition.`;
   dimPts = r.rows.map((w, i) => ({ v: new THREE.Vector3(r.shelfRight + 10, (w.zb + w.zt) / 2, r.shelfFront + 2), t: `${(w.zt - w.zb).toFixed(0)} cm${i === 0 && p.baseDoors ? ' · cabinets' : ''}` }));
   $('#dims').innerHTML = dimPts.map(d => `<span>${d.t}</span>`).join('');
+  drawFigs(r.stairInfo); const si = r.stairInfo;
+  $('#sub').textContent = `${stairV === 'builder' ? "Builder's drawing (approximate)" : 'Walrave study'}: ${si.NR} risers of ${si.R.toFixed(1)} cm, ${si.pitch.toFixed(0)}° · stride ${si.blondel.toFixed(0)} cm (comfortable 60–64)`;
   picked = null; $('#pick').style.display = 'none';
 }
 ['deep', 'nRows', 'bays', 'stairBack', 'varied', 'passage', 'baseDoors', 'baseH', 'cupL', 'wallDist', 'cupDoors'].forEach(id => $('#' + id).addEventListener('input', rebuild));

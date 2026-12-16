@@ -27,8 +27,11 @@ function prism(poly, plane, a0, a1) {
 const box = (x0, x1, y0, y1, z0, z1) => prism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'xy', z0, z1);
 
 function build(p) {
-  p = Object.assign({ nRows: 7, baseH: 50, riserCol: 0xc99a3a, deep: 57, spacing: 30, bays: 4, stairBack: true, varied: true, passage: true, baseDoors: true, cupL: 60, wallDist: 100.5, cupDoors: true }, p || {});
-  const { R, G, W, T, CEIL, F2F } = C;
+  p = Object.assign({ stair: 'walrave', nRows: 7, baseH: 50, riserCol: 0xc99a3a, deep: 57, spacing: 30, bays: 4, stairBack: true, varied: true, passage: true, baseDoors: true, cupL: 60, wallDist: 100.5, cupDoors: true }, p || {});
+  const { W, T, CEIL, F2F } = C;
+  // stair version: Walrave study (15 risers, starter step + 3 winders) or the builder's drawing (11 risers of 27 cm, 4 winders)
+  const BLD = p.stair === 'builder';
+  const NR = BLD ? 11 : C.N, R = F2F / NR, G = BLD ? 24.08 : C.G, X5 = BLD ? 110 : 73, XA = X5 + (NR - 5) * G;
   const parts = [];
   const add = (name, group, tris, info, col) => parts.push({ name, group, tris, info: info || '', col });
 
@@ -63,37 +66,44 @@ function build(p) {
   // ---------- stair ----------
   const tread = (k, poly) => add(`Tread ${k}`, 'stair', prism(poly, 'xy', k * R - T, k * R),
     `Tread ${k} · top at ${(k * R).toFixed(1)} cm`);
-  // starter step (1): in front of the quarter turn, outside the opening
-  tread(1, [[0, 73], [73, 73], [73, 94.3 + C.NOSE], [0, 94.3 + C.NOSE]]);
-  add('Riser 1', 'stair', box(0, 73, 94.3 - C.RT, 94.3, 0, R - T));
-  // quarter turn: 3 winders as drawn (lines from inner corner P), to be balanced on site
   const P0 = [73, 73], A = [0, 73], B = [0, 29], Cc = [0, 0], D = [37, 0], E = [73, 0];
-  tread(2, [P0, A, B]);
-  tread(3, [P0, B, Cc, D]);
-  tread(4, [P0, D, E]);
-  add('Riser 2', 'stair', box(0, 73, 73, 74.5, R - T, 2 * R - T));
   const riserAlong = (k, a, b) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L * 1.5, ny = dx / L * 1.5;
     add(`Riser ${k}`, 'stair', prism([a, b, [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]].reverse(), 'xy', (k - 1) * R - T, k * R - T));
   };
-  riserAlong(3, B, P0); riserAlong(4, D, P0);
-  // straight flight: treads 5..14 (10 × 21.3 = 213 cm)
-  for (let k = 5; k <= 14; k++) {
-    const x0 = 73 + (k - 5) * G;
+  if (!BLD) {
+    // starter step (1): in front of the quarter turn, outside the opening
+    tread(1, [[0, 73], [73, 73], [73, 94.3 + C.NOSE], [0, 94.3 + C.NOSE]]);
+    add('Riser 1', 'stair', box(0, 73, 94.3 - C.RT, 94.3, 0, R - T));
+    // quarter turn: 3 winders as drawn (lines from inner corner P), to be balanced on site
+    tread(2, [P0, A, B]); tread(3, [P0, B, Cc, D]); tread(4, [P0, D, E]);
+    add('Riser 2', 'stair', box(0, 73, 73, 74.5, R - T, 2 * R - T));
+    riserAlong(3, B, P0); riserAlong(4, D, P0);
+  } else {
+    // builder's drawing (approximate): 4 winders over the first ~110 cm, entry from the room side
+    const D2 = [40, 0], E2 = [80, 0], F2 = [X5, 0], G2 = [X5, 73];
+    tread(1, [P0, A, B]); tread(2, [P0, B, Cc, D2]); tread(3, [P0, D2, E2]); tread(4, [P0, E2, F2, G2]);
+    add('Riser 1', 'stair', box(0, 73, 73, 74.5, 0, R - T));
+    riserAlong(2, B, P0); riserAlong(3, D2, P0); riserAlong(4, E2, P0);
+  }
+  // straight flight
+  for (let k = 5; k <= NR - 1; k++) {
+    const x0 = X5 + (k - 5) * G;
     tread(k, [[x0 - C.NOSE, 0], [x0 + G, 0], [x0 + G, W], [x0 - C.NOSE, W]]);
     add(`Riser ${k}`, 'stair', box(x0 - C.RT, x0, 0, W, (k - 1) * R - T, k * R - T));
   }
-  add('Riser 15', 'stair', box(C.TL - C.RT, C.TL, 0, W, 14 * R - T, F2F));
+  add(`Riser ${NR}`, 'stair', box(XA - C.RT, XA, 0, W, (NR - 1) * R - T, F2F));
+  if (XA < C.TL - 1) add('Floor extension (builder version)', 'slab', box(XA, C.TL, 0, W, CEIL, F2F), `The builder's stair arrives at ${XA.toFixed(0)} cm: the opening would close ${(C.TL - XA).toFixed(0)} cm earlier`);
   // stringers + soffit under the straight flight
-  const zn = x => R * (5 + (x - 73) / G); // nosing line
+  const zn = x => R * (5 + (x - X5) / G); // nosing line
   const S = 32;                           // nosing line to soffit, vertical
   const zs = x => zn(x) - S;
-  const xa = 73, xb = C.TL;
+  const xa = X5, xb = XA;
   const string = (y0, y1, name) => add(name, 'stair', prism([[xa, Math.max(0, zs(xa))], [xb, zs(xb)], [xb, F2F], [xb - 10, F2F], [xa, zn(xa) + 6]].map(q => q), 'xz', y0, y1));
   string(0, 3.5, 'Wall stringer');
   string(69.5, 73, 'Outer stringer');
   add('Stair soffit (underside)', 'stair', prism([[xa, zs(xa)], [xb, zs(xb)], [xb, zs(xb) + 1.5], [xa, zs(xa) + 1.5]], 'xz', 3.5, 69.5));
-  add('Handrail (wall side)', 'stair', prism([[73, zn(73) + 88], [C.TL, zn(C.TL) + 88], [C.TL, zn(C.TL) + 93], [73, zn(73) + 93]], 'xz', 5, 9), 'Handrail ~90 cm above the nosing line');
+  add('Handrail (wall side)', 'stair', prism([[X5, zn(X5) + 88], [XA, zn(XA) + 88], [XA, zn(XA) + 93], [X5, zn(X5) + 93]], 'xz', 5, 9), 'Handrail ~90 cm above the nosing line');
 
   // ---------- steel (variant 15 risers, 2 posts) ----------
   // HEA 100: 96 × 100, flanges 8 mm, web 5 mm. Soffit flush with ceiling (268).
@@ -418,7 +428,7 @@ function build(p) {
   }
   for (const pt of parts) if (pt.name.startsWith('Riser')) { pt.col = p.riserCol; pt.info = 'Riser (contremarche) · painted yellow'; }
   const layoutUsed = rows.map((w, r) => ({ h: Math.round((w.zt - w.zb) * 10) / 10, n: CUS ? Math.round(+CUS[Math.min(r, CUS.length - 1)].n || 1) : (r === 0 && (p.baseDoors || p.passage) ? n0 : nb), s: CUS ? !!(CUS[Math.min(r, CUS.length - 1)].s) : !!(p.varied && r % 2 === 1) }));
-  return { shelfFront: FY, shelfLeft: L0, shelfRight: L1, layoutUsed, parts, C, levels, rows, allLevels, bws, deepTops, bw, zs, clear, RW, D0 };
+  return { stairInfo: { NR, R, G, pitch: Math.atan(R / G) * 180 / Math.PI, blondel: 2 * R + G }, shelfFront: FY, shelfLeft: L0, shelfRight: L1, layoutUsed, parts, C, levels, rows, allLevels, bws, deepTops, bw, zs, clear, RW, D0 };
 }
 
 const api = { C, build };
