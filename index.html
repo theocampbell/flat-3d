@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <section class="stage">
   <div id="load">Loading 3D viewer…</div>
   <canvas id="view" aria-label="3D model of the staircase, steel and bookshelf"></canvas>
-  <div class="top"><h1>Stair 5th → 6th floor</h1><p id="sub">Builder v2: 13 risers · beam from joist 1 to joist 4</p></div>
+  <div class="top"><h1>Stair 5th → 6th floor</h1><p id="sub">Builder v2 + joist 4 cut</p></div>
   <button type="button" id="ctlBtn" aria-controls="ctl" aria-expanded="false">Controls</button>
   <div id="pick" role="status"></div>
   <div id="dims" aria-hidden="true"></div>
@@ -51,6 +51,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button data-v="side">Elevation</button>
     <button data-v="bath">Bathroom</button>
     <button data-v="kitchen">Kitchen</button>
+    <button data-v="up">Upstairs</button>
     <button data-v="flat">Whole flat</button>
   </div>
 </section>
@@ -112,10 +113,10 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 
   <h2>What the model assumes</h2>
   <ul>
-    <li>Builder v2 (approximate, from his drawing): 13 risers of 22.8 cm, treads 25.1 cm, 2.97 m floor to floor (measured 2.947 m + 2.4 cm parquet). Two straight steps come out into the séjour, then 3 winders and 7 straight treads along the wall. The stair stops at about 2.55 m, against joist 4, so joist 4 stays whole.</li>
+    <li>Builder v2 with joist 4 cut too: 14 risers of 21.2 cm (1.6 cm lower than v2's 22.8), treads 25.1 cm, 2.97 m floor to floor (measured 2.947 m + 2.4 cm parquet). Two straight steps come out into the séjour, then 3 winders and 8 straight treads along the wall (one more than v2). The hole goes back to its original 2.87 m and the stair reaches about 2.80 m.</li>
     <li>The room side of the entry steps is closed with a panel following the steps.</li>
     <li>The winders follow the lines in the builder's plan; the final balancing is his.</li>
-    <li>Steel: HEA 100 under the cut joists, from joist 1 (57 cm) to joist 4 (261 cm), carrying joists 1–3 where they are cut. One IPE 100 post under joist 4, clad as a full-height upright of the bookshelf. There is no post at the joist 1 end because the entry steps pass there: how that end is supported is to confirm with Walrave.</li>
+    <li>Steel: HEA 100 under the cut joists, from joist 1 (57 cm) to the end of the hole (2.87 m), carrying all 4 joists where they are cut. One IPE 100 post at the far end, clad as the right upright of the bookshelf. There is no post at the joist 1 end because the entry steps pass there: how that end is supported is to confirm with Walrave.</li>
     <li>Séjour taken from the plan: 387 × 500 cm, ceiling 2.708 m (measured; 2.71 m on the original plan). The entrance door is 83 × 204 cm in the load-bearing wall, 5 cm from the bedroom partition, so the entrance area between the end of the bookshelf (at the post under joist 4) and the partition is about 1.25 m wide. Windows placed from the plan, sill and head heights guessed.</li>
     <li>The stair sits on the bookcase, so its underside follows the steps and each row goes deep (50 cm by default) as soon as the stair above allows. Rows from the bottom: cabinets, then 45, 42 and 26 cm, two rows of 29 cm, and the last row takes what is left under the beam. Behind the deep shelves the space stays open to the coat cupboard, with the secret passage behind the bottom-left cabinet. Untick it for the earlier sloped underside and automatic rows.</li>
     <li>Rest of the flat: walls traced from the surveyed plan (accurate to a few cm), ceilings left off so you can see in.</li>
@@ -123,6 +124,7 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
     <li>Kitchen (old bedroom) from the IKEA plan: L-shaped run along the outer wall and the load-bearing wall, oven with the hob above, dishwasher, sink, 60 cm splashback all along with a 20 cm shelf on top, hood over the hob. The opening to the séjour is 1.80 m at the window end. A fridge column (60 × 65 × 200) closes the run along the load-bearing wall, before the door. At the window end: open oak shelves with a rounded end and the worktop following the curve. Unit fronts in the same ochre as the stair risers and the middle sliding door.</li>
     <li>Salle d'eau: WC, small basin and a storage cupboard placed from your new plan. The bathroom WC is gone and the washing machine sits in the corner by the door.</li>
     <li>Existing steel joists measured on site: 14 cm high, underside at 2.737 m, at 57–62, 126–131, 192–197 and 256–261 cm from the party wall, running from the window wall to the load-bearing wall. The 2.86 m opening of the first study would have cut all four; the builder's shorter stairs stop at joist 4 and keep it whole. The HEA 100 sits under the cut joists (underside at 2.64 m, about 7 cm below the 2.708 m ceiling) and is cased in plasterboard; the bookshelf stops under it.</li>
+    <li>Upstairs (from the 6th-floor plan): room 3.87 × 4.57 m, ceiling 2.66 m, mansard on the window side. Along the opening, a 10 cm partition solid to 2.13 m with a wood verrière on top (3.04 × 0.53 m: seven 40 × 40 cm panes, 10 cm top rail, 3 cm bottom rail and stiles), from the cupboard to the bedroom partition. Small landing at the top of the stair: turn right through a door into the room, or straight on into the other bedroom. The old door in the load-bearing wall is closed off (next-door flat). Over the turn of the stair, a high cupboard 83 cm wide from 65 cm above the floor to the ceiling, with the partition running under it. The upstairs wall sits on the HEA: its weight is to add to Walrave's calculation.</li>
     <li>Not drawn: the Placoflam 1 h fire protection, the flooring.</li>
   </ul>
 </aside>
@@ -150,6 +152,9 @@ const GROUPS = {
   coats:   { label: 'Coats',          col: 0x55606e, op: 1,    on: true },
   door:    { label: 'Entrance door',  col: 0x8c6a4a, op: 1,    on: true },
   joists:  { label: 'Existing joists', col: 0x5d4a3a, op: 1,  on: true },
+  upstairs:{ label: 'Upstairs walls', col: 0xd3d5d9, op: 0.22, on: true },
+  landing: { label: 'Upstairs fit-out', col: 0xf4f2ec, op: 1, on: true },
+  glass:   { parent: 'landing', col: 0xbfd9e6, op: 0.28, on: true },
   steel:   { label: 'Steel',          col: 0xff4f00, op: 1,    on: true },
   slab:    { label: '6th floor slab', col: 0xb9bcc2, op: 0.35, on: true },
   walls:   { label: 'Walls',          col: 0xd3d5d9, op: 0.22, on: true },
@@ -207,7 +212,7 @@ for (const k in GROUPS) {
   mats[k] = new THREE.MeshStandardMaterial({ color: g.col, roughness: k === 'steel' ? 0.45 : 0.85, metalness: k === 'steel' ? 0.3 : 0,
     transparent: g.op < 1, opacity: g.op, depthWrite: g.op >= 1, side: THREE.DoubleSide, flatShading: true });
   if (g.tile) tileShader(mats[k], ...g.tile);
-  if (['walls', 'flat', 'facade', 'slab', 'tile'].includes(k)) mats[k].clippingPlanes = [cutPlane];
+  if (['walls', 'flat', 'facade', 'slab', 'tile', 'upstairs'].includes(k)) mats[k].clippingPlanes = [cutPlane];
 }
 const setCut = () => { const v = +$('#cut').value; cutPlane.constant = v >= 300 ? 1e5 : v; $('#cutO').textContent = v >= 300 ? 'off' : v + ' cm'; };
 $('#cut').addEventListener('input', setCut); setCut();
@@ -235,7 +240,7 @@ function geomOf(tris) {
   for (const t of tris) for (const v of t) { a[i++] = v[0]; a[i++] = v[1]; a[i++] = v[2]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals(); return g;
 }
-let meshes = [], dimPts = [], stairV = 'builder2';
+let meshes = [], dimPts = [], stairV = 'builder3';
 let layMode = 'auto', custom = null;
 try { const v = JSON.parse(localStorage.getItem('flat3d.layout') || 'null'); if (Array.isArray(v) && v.length) { custom = v; } if (localStorage.getItem('flat3d.layMode') === 'custom' && custom) layMode = 'custom'; } catch (e) {}
 const saveLay = () => { try { localStorage.setItem('flat3d.layout', JSON.stringify(custom)); localStorage.setItem('flat3d.layMode', layMode); } catch (e) {} };
@@ -287,7 +292,7 @@ function rebuild() {
   dimPts = r.rows.map((w, i) => ({ v: new THREE.Vector3(r.shelfRight + 10, (w.zb + w.zt) / 2, r.shelfFront + 2), t: `${(w.zt - w.zb).toFixed(0)} cm${i === 0 && p.baseDoors ? ' · cabinets' : ''}` }));
   $('#dims').innerHTML = dimPts.map(d => `<span>${d.t}</span>`).join('');
   drawFigs(r.stairInfo); const si = r.stairInfo;
-  $('#sub').textContent = `Builder v2: ${si.NR} risers of ${si.R.toFixed(1)} cm, treads ${si.G.toFixed(1)} cm, ${si.pitch.toFixed(0)}° · beam from joist 1 to joist 4, post under joist 4`;
+  $('#sub').textContent = `Builder v2: ${si.NR} risers of ${si.R.toFixed(1)} cm, treads ${si.G.toFixed(1)} cm, ${si.pitch.toFixed(0)}° · all 4 joists cut, beam from joist 1 to the end of the hole`;
   picked = null; $('#pick').style.display = 'none';
 }
 ['books', 'alignSteps', 'deep', 'nRows', 'bays', 'stairBack', 'varied', 'passage', 'baseDoors', 'baseH', 'cupL', 'wallDist', 'cupDoors'].forEach(id => $('#' + id).addEventListener('input', rebuild));
@@ -297,12 +302,13 @@ $('#layers').addEventListener('change', e => { const k = e.target.dataset.g; if 
 const target = new THREE.Vector3(210, 120, 60);
 function setView(v) {
   document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
-  if (v === 'persp' || v === 'room' || v === 'bath' || v === 'flat' || v === 'kitchen') {
+  if (v === 'persp' || v === 'room' || v === 'bath' || v === 'flat' || v === 'kitchen' || v === 'up') {
     camera = cam; controls.enabled = true; ocontrols.enabled = false;
-    cam.fov = v === 'room' || v === 'bath' || v === 'kitchen' ? 70 : 40; cam.updateProjectionMatrix();
+    cam.fov = v === 'room' || v === 'bath' || v === 'kitchen' || v === 'up' ? 70 : 40; cam.updateProjectionMatrix();
     if (v === 'persp') { cam.position.set(-240, 380, 700); controls.target.copy(target); }
     else if (v === 'room') { cam.position.set(190, 150, 470); controls.target.copy(target); }
     else if (v === 'bath') { cam.position.set(452, 165, -262); controls.target.set(355, 75, -520); }
+    else if (v === 'up') { cam.position.set(360, 470, 400); controls.target.set(150, 400, 40); const cb = document.querySelector('input[data-g="slab"]'); if (cb && !cb.checked) { cb.checked = true; groups.slab.visible = true; } }
     else if (v === 'kitchen') { cam.position.set(480, 175, 70); controls.target.set(690, 100, 360); }
     else { cam.position.set(360, 2300, 950); controls.target.set(360, 0, -20); const cb = document.querySelector('input[data-g="slab"]'); if (cb && cb.checked) { cb.checked = false; groups.slab.visible = false; } }
     controls.update();
