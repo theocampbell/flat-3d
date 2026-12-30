@@ -3,7 +3,7 @@
 // y = away from the refend into the room, z = up from the 5th-floor finished floor.
 (function (root) {
 const C = {
-  F2F: 297, CEIL: 268, N: 15, G: 21.3, W: 73, TL: 286, // trémie length
+  F2F: 297, CEIL: 270.8, N: 15, G: 21.3, W: 73, TL: 286, // trémie length
   T: 4, RT: 2, NOSE: 2.5,
 };
 C.R = C.F2F / C.N;
@@ -27,11 +27,12 @@ function prism(poly, plane, a0, a1) {
 const box = (x0, x1, y0, y1, z0, z1) => prism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'xy', z0, z1);
 
 function build(p) {
-  p = Object.assign({ stair: 'walrave', nRows: 7, baseH: 50, riserCol: 0xc99a3a, deep: 57, spacing: 30, bays: 4, stairBack: true, varied: true, passage: true, baseDoors: true, cupL: 60, wallDist: 100.5, cupDoors: true }, p || {});
+  p = Object.assign({ alignSteps: true, stair: 'builder2', nRows: 7, baseH: 50, riserCol: 0xc99a3a, deep: 50, spacing: 30, bays: 4, stairBack: true, varied: true, passage: true, baseDoors: true, cupL: 60, wallDist: 100.5, cupDoors: true }, p || {});
   const { W, T, CEIL, F2F } = C;
   // stair version: Walrave study (15 risers, starter step + 3 winders) or the builder's drawing (11 risers of 27 cm, 4 winders)
-  const BLD = p.stair === 'builder';
-  const NR = BLD ? 11 : C.N, R = F2F / NR, G = BLD ? 24.08 : C.G, X5 = BLD ? 110 : 73, XA = X5 + (NR - 5) * G;
+  const BLD = p.stair === 'builder', V2 = p.stair === 'builder2';
+  // V2: 13 risers of 22.8 cm, treads 25.07 cm; 2 straight steps coming out into the room, 3 winders, 7 straight treads
+  const NR = BLD ? 11 : V2 ? 13 : C.N, R = F2F / NR, G = BLD ? 24.08 : V2 ? 25.07 : C.G, X5 = BLD ? 110 : V2 ? 79.5 : 73, K0 = V2 ? 6 : 5, XA = X5 + (NR - K0) * G;
   const parts = [];
   const add = (name, group, tris, info, col) => parts.push({ name, group, tris, info: info || '', col });
 
@@ -71,7 +72,20 @@ function build(p) {
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L * 1.5, ny = dx / L * 1.5;
     add(`Riser ${k}`, 'stair', prism([a, b, [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]].reverse(), 'xy', (k - 1) * R - T, k * R - T));
   };
-  if (!BLD) {
+  if (V2) {
+    // builder v2 (approximate): entry leg 77 cm wide reaching 1.40 m into the room, winders pivot on the inner corner
+    const P = [77, 75], y1 = 140, y2 = y1 - G, y3 = y2 - G;
+    tread(1, [[0, y2], [77, y2], [77, y1 + C.NOSE], [0, y1 + C.NOSE]]); add('Riser 1', 'stair', box(0, 77, y1 - C.RT, y1, 0, R - T));
+    tread(2, [[0, y3], [77, y3], [77, y2 + C.NOSE], [0, y2 + C.NOSE]]); add('Riser 2', 'stair', box(0, 77, y2 - C.RT, y2, R - T, 2 * R - T));
+    // closed side on the room side of the entry steps, following the steps
+    add('Stair side panel', 'stair', box(77, 79, y2, y1 + C.NOSE, 0, R - T), 'Closed side of the entry steps');
+    add('Stair side panel', 'stair', box(77, 79, y3, y2, 0, 2 * R - T), 'Closed side of the entry steps');
+    add('Stair side panel', 'stair', box(77, 79, 75, y3, 0, 3 * R - T), 'Closed side of the entry steps');
+    add('Riser 3', 'stair', box(0, 77, y3 - C.RT, y3, 2 * R - T, 3 * R - T));
+    tread(3, [[0, y3], [77, y3], P, [0, 46.2]]);
+    tread(4, [P, [0, 46.2], [0, 0], [28.3, 0]]); tread(5, [P, [28.3, 0], [X5, 0], [X5, 75]]);
+    riserAlong(4, [0, 46.2], P); riserAlong(5, [28.3, 0], P);
+  } else if (!BLD) {
     // starter step (1): in front of the quarter turn, outside the opening
     tread(1, [[0, 73], [73, 73], [73, 94.3 + C.NOSE], [0, 94.3 + C.NOSE]]);
     add('Riser 1', 'stair', box(0, 73, 94.3 - C.RT, 94.3, 0, R - T));
@@ -87,46 +101,63 @@ function build(p) {
     riserAlong(2, B, P0); riserAlong(3, D2, P0); riserAlong(4, E2, P0);
   }
   // straight flight
-  for (let k = 5; k <= NR - 1; k++) {
-    const x0 = X5 + (k - 5) * G;
-    tread(k, [[x0 - C.NOSE, 0], [x0 + G, 0], [x0 + G, W], [x0 - C.NOSE, W]]);
-    add(`Riser ${k}`, 'stair', box(x0 - C.RT, x0, 0, W, (k - 1) * R - T, k * R - T));
+  for (let k = K0; k <= NR - 1; k++) {
+    const x0 = X5 + (k - K0) * G, sw = V2 ? 75 : W;
+    tread(k, [[x0 - C.NOSE, 0], [x0 + G, 0], [x0 + G, sw], [x0 - C.NOSE, sw]]);
+    add(`Riser ${k}`, 'stair', box(x0 - C.RT, x0, 0, sw, (k - 1) * R - T, k * R - T));
   }
-  add(`Riser ${NR}`, 'stair', box(XA - C.RT, XA, 0, W, (NR - 1) * R - T, F2F));
+  add(`Riser ${NR}`, 'stair', box(XA - C.RT, XA, 0, V2 ? 75 : W, (NR - 1) * R - T, F2F));
   if (XA < C.TL - 1) add('Floor extension (builder version)', 'slab', box(XA, C.TL, 0, W, CEIL, F2F), `The builder's stair arrives at ${XA.toFixed(0)} cm: the opening would close ${(C.TL - XA).toFixed(0)} cm earlier`);
   // stringers + soffit under the straight flight
-  const zn = x => R * (5 + (x - X5) / G); // nosing line
+  const zn = x => R * (K0 + (x - X5) / G); // nosing line
   const S = 32;                           // nosing line to soffit, vertical
-  const zs = x => zn(x) - S;
+  // stair underside: sloped (closed stair on stringers) or, with alignSteps, the stair sits on the bookcase and its
+  // underside is stepped: under tread k it is k·R minus the tread thickness
+  const kAt = x => x < X5 ? K0 - 1 : K0 + Math.floor((x - X5) / G);
+  const zs = x => !p.alignSteps ? zn(x) - S : (x >= XA ? hz : kAt(x) * R - T);
   const xa = X5, xb = XA;
   const string = (y0, y1, name) => add(name, 'stair', prism([[xa, Math.max(0, zs(xa))], [xb, zs(xb)], [xb, F2F], [xb - 10, F2F], [xa, zn(xa) + 6]].map(q => q), 'xz', y0, y1));
-  string(0, 3.5, 'Wall stringer');
+  if (!p.alignSteps) { string(0, 3.5, 'Wall stringer');
   string(69.5, 73, 'Outer stringer');
-  add('Stair soffit (underside)', 'stair', prism([[xa, zs(xa)], [xb, zs(xb)], [xb, zs(xb) + 1.5], [xa, zs(xa) + 1.5]], 'xz', 3.5, 69.5));
+  add('Stair soffit (underside)', 'stair', prism([[xa, zs(xa)], [xb, zs(xb)], [xb, zs(xb) + 1.5], [xa, zs(xa) + 1.5]], 'xz', 3.5, 69.5)); }
   add('Handrail (wall side)', 'stair', prism([[X5, zn(X5) + 88], [XA, zn(XA) + 88], [XA, zn(XA) + 93], [X5, zn(X5) + 93]], 'xz', 5, 9), 'Handrail ~90 cm above the nosing line');
 
   // ---------- steel (variant 15 risers, 2 posts) ----------
   // HEA 100: 96 × 100, flanges 8 mm, web 5 mm. Soffit flush with ceiling (268).
-  const hx0 = 73, hx1 = 286.5, hy = 73, hz = CEIL;
-  add('HEA 100 trimmer (chevêtre)', 'steel', box(hx0, hx1, hy, hy + 10, hz, hz + 0.8), 'HEA 100 · 16.7 kg/m · spans post to post (Walrave, 2-post variant)');
+  const JB = 273.7, JH = 14;   // existing steel joists: underside at 2.737 m (measured), 14 cm high
+  const hx0 = V2 ? 57 : 73, hx1 = V2 ? 261 : 286.5, hy = 73, hz = JB - 9.6;   // v2: from joist 1 (57 cm) to joist 4 (261 cm)   // HEA 100 sits under the cut joists   // option: runs to the party wall, 12 cm bearing in the wall
+  add('HEA 100 trimmer (chevêtre)', 'steel', box(hx0, hx1, hy, hy + 10, hz, hz + 0.8), V2 ? 'HEA 100 · 16.7 kg/m · under the cut joists, from joist 1 to joist 4; post under joist 4, left-end support to confirm' : 'HEA 100 · 16.7 kg/m');
   add('HEA 100 trimmer (chevêtre)', 'steel', box(hx0, hx1, hy + 4.75, hy + 5.25, hz + 0.8, hz + 8.8));
   add('HEA 100 trimmer (chevêtre)', 'steel', box(hx0, hx1, hy, hy + 10, hz + 8.8, hz + 9.6));
   // IPE 100 posts: 100 deep (y) × 55 wide (x), flange 5.7 mm, web 4.1 mm
   const post = (x0, label) => {
     const n = `IPE 100 post – ${label}`, i = 'IPE 100 · 8.1 kg/m · on welded 15 mm plate 63 × 15 cm';
-    add(n, 'steel', box(x0, x0 + 5.5, 73, 73.57, 1.5, CEIL), i);
-    add(n, 'steel', box(x0 + 2.55, x0 + 2.95, 73.57, 82.43, 1.5, CEIL), i);
-    add(n, 'steel', box(x0, x0 + 5.5, 82.43, 83, 1.5, CEIL), i);
+    add(n, 'steel', box(x0, x0 + 5.5, 73, 73.57, 1.5, hz), i);
+    add(n, 'steel', box(x0 + 2.55, x0 + 2.95, 73.57, 82.43, 1.5, hz), i);
+    add(n, 'steel', box(x0, x0 + 5.5, 82.43, 83, 1.5, hz), i);
     add(`Base plate – ${label}`, 'steel', box(x0 + 2.75 - 31.5, x0 + 2.75 + 31.5, 70.5, 85.5, 0, 1.5), '15 mm plate, 63 × 15 cm, welded to 2 existing joists');
   };
-  post(73, 'party-wall side');
-  post(281, 'far side');
+  if (!V2) post(73, 'party-wall side');   // v2's entry steps come out where this post stands
+  post(V2 ? 255.75 : 281, V2 ? 'under joist 4' : 'far side');
+
+  // ---------- existing joists (measured from the party wall: 57-62, 126-131, 192-197, 256-261) ----------
+  { const opEnd = V2 || BLD ? XA : C.TL;   // where the opening stops for this stair
+    [[57, 62], [126, 131], [192, 197], [256, 261]].forEach(([a, b], k) => {
+      const cut = a < opEnd - 1, nm = `Joist ${k + 1} (${a}–${b} cm)`;
+      const inf = cut ? `Existing steel joist, 14 cm · cut at the opening, now resting on the HEA` : `Existing steel joist, 14 cm · stays whole with this stair`;
+      add(nm, 'joists', box(a, b, cut ? 73 : 0, 500, JB, JB + JH), inf);
+    });
+    if (opEnd < C.TL - 1) add('Opening ends at joist 4', 'joists', box(opEnd, 256, 0, 73, JB, JB + JH), 'The shorter stair stops against joist 4, so it can stay uncut', 0x8a6a48);
+  }
+  // casing over the beam above the bookshelf (fire protection board)
+  add('Beam casing (Placoflam)', 'shelf', box(Math.min(hx0, 73), V2 ? 262.6 : 286.5, 73, 94.3 + C.NOSE, hz, CEIL), 'Plasterboard casing over the HEA, flush with the ceiling', 0xe9e7e1);
 
   // ---------- coat cupboard under the top of the flight ----------
   // 73 wide (the stair width), p.cupL long, doors in its end face at the far post, towards the entrance door.
-  const XE = 286.5, CX0 = XE - p.cupL, CW = 73, dT = 1.9, th = 2.2;
+  const XE = V2 ? 262.6 : 286.5, CX0 = XE - p.cupL,   // v2: everything stops at the post under joist 4
+  CW = 73, dT = 1.9, th = 2.2;
   const ci = `Coat cupboard under the stair · ${CW} cm wide × ${p.cupL} cm deep · opens towards the entrance door`;
-  add('Cupboard panel (room side)', 'cupboard', prism([[CX0, 0], [XE, 0], [XE, zs(XE)], [CX0, zs(CX0)]], 'xz', CW - th, CW), ci);
+  add('Cupboard panel (room side)', 'cupboard', prism([[CX0, 0], [XE, 0], [XE, Math.min(zs(XE), hz)], [CX0, Math.min(zs(CX0), hz)]], 'xz', CW - th, CW), ci);
   add('Cupboard base', 'cupboard', box(CX0, XE, 0, CW - th, 0, 10), ci);
   add('Hat shelf', 'cupboard', box(CX0, XE, 0, CW - th, 182, 182 + th), 'Hat shelf at 182 cm');
   add('Shoe shelf', 'cupboard', box(CX0, XE, 0, CW - th, 30, 30 + th), 'Shoe shelf at 30 cm');
@@ -134,19 +165,20 @@ function build(p) {
   add('Hanging rail', 'cupboard', box(mid - 1.2, mid + 1.2, 0, CW - th, 174, 176.4), 'Rail at 175 cm, front to back: coats face the doors');
   for (let c = 0; c < 6; c++) { const cy = 7 + c * (CW - th - 14) / 5; add('Coat (for scale)', 'coats', box(mid - hw, mid + hw, cy - 3, cy + 3, 80, 173)); }
   if (p.cupDoors) {
-    const dw = (CW - 0.4 * 3) / 2, dh = zs(XE) - 0.4;
+    const dw = (CW - 0.4 * 3) / 2, dh = Math.min(zs(XE), hz) - 0.4;
     for (let d = 0; d < 2; d++) { const y = 0.4 + d * (dw + 0.4); add('Cupboard door', 'cupboard', box(XE, XE + dT, y, y + dw, 10.4, dh), `Door ${dw.toFixed(0)} × ${(dh - 10.4).toFixed(0)} cm, facing the entrance`); }
   }
 
   // ---------- bookshelf framed by the two posts ----------
   const FY = 94.3 + C.NOSE;        // front face, in line with the nosing of the starter step
-  const L0 = 80.3, L1 = 279.2;     // inner faces of the clad posts
-  add('Cladding – left upright', 'shelf', box(73, L0, 73, FY, 0, CEIL), 'Clads the IPE post (fire board + finish)');
-  add('Cladding – right upright', 'shelf', box(L1, 286.5, 73, FY, 0, CEIL), 'Clads the IPE post (fire board + finish)');
+  const BX0 = V2 ? 79 : 73, L0 = BX0 + 7.3, L1 = V2 ? 254.6 : 279.2;     // inner faces of the clad posts (v2: left upright moves past the entry steps)
+  add(V2 ? 'Left upright (no post behind it in v2)' : 'Cladding – left upright', 'shelf', box(BX0, L0, 73, FY, 0, hz), V2 ? 'Bookshelf end panel' : 'Clads the IPE post (fire board + finish)');
+  if (!V2) add('Cladding – right upright', 'shelf', box(L1, 286.5, 73, FY, 0, hz), 'Clads the IPE post (fire board + finish)');
+  if (V2) add('Cladding – post under joist 4', 'shelf', box(254.6, 262.6, 73, FY, 0, hz), 'Clads the IPE post under joist 4: the right end of the bookshelf');
   const nb = p.bays, SW = L1 - L0, cwid = SW / nb;
   const yDeep = FY - p.deep, yS = p.stairBack ? 74 : 73, dlim = CX0 - th, deepOn = p.deep > 12;
   // a board at height h can go deep (under the flight) from xs(h) to the cupboard
-  const xs = h => Math.min(Math.max(73 + ((h + th + 1 + S) / R - 5) * G, L0), dlim);
+  const xs = h => Math.min(Math.max(p.alignSteps ? X5 + (Math.ceil((h + th + 1 + T) / R - 1e-6) - K0) * G : X5 + ((h + th + 1 + S) / R - K0) * G, L0), dlim);
   // shelf heights, continuous across the width. Bottom row: closed cabinets (58 cm). Rows that are mostly
   // deep (under the flight) get tall openings; mostly-shallow rows stay at 25 cm max (poche, standard books).
   const TALL = [35, 42, 30, 38], SHORT = [26, 30, 24, 28, 30, 25];
@@ -155,13 +187,22 @@ function build(p) {
   const CUS = Array.isArray(p.layout) && p.layout.length ? p.layout : null;
   if (CUS) {   // custom rows, bottom to top: { h: clear height, n: compartments, s: shifted by half }
     let h = B0;
-    for (let r = 0; r < CUS.length - 1; r++) { const nh = h + th + Math.max(12, +CUS[r].h || 0); if (nh + th > CEIL - 12) break; levels.push(nh); h = nh; }
+    for (let r = 0; r < CUS.length - 1; r++) { const nh = h + th + Math.max(12, +CUS[r].h || 0); if (nh + th > hz - 12) break; levels.push(nh); h = nh; }
+  } else if (p.alignSteps) {
+    // the layout Theo chose: cabinets, then from the bottom up the biggest row, a bit smaller, the smallest,
+    // two of the same height, and the last row takes what is left under the beam
+    let h = B0;
+    if (p.passage || p.baseDoors) { h = B0 + th + Math.min(61, p.baseH); levels.push(h); }
+    let seq = [45, 42, 26, 29, 29];
+    const avail = hz - (h + th) - seq.length * th, want = seq.reduce((x, y) => x + y, 0);
+    if (avail - want < 22) { const k = (avail - 26) / want; seq = seq.map(v => v * k); }
+    seq.forEach(g => { h += th + g; levels.push(h); });
   } else {
     // automatic: the cabinet row, then p.nRows open rows sharing the rest of the height.
     // With "varied" on, the lowest open row (deep, under the flight) is a bit taller and the others vary slightly.
     let h = B0;
     if (p.passage || p.baseDoors) { h = B0 + th + Math.min(61, p.baseH); levels.push(h); }
-    const N = Math.max(2, Math.round(p.nRows)), rem = CEIL - (h + th) - (N - 1) * th;
+    const N = Math.max(2, Math.round(p.nRows)), rem = hz - (h + th) - (N - 1) * th;
     const WV = [1.25, 0.96, 1.04, 0.97, 1.02, 0.95, 1.03, 0.98, 1.01, 0.96, 1.02, 0.99];
     const w = Array.from({ length: N }, (_, i) => p.varied ? WV[i % WV.length] : 1), ws = w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < N - 1; i++) { h += th + rem * w[i] / ws; levels.push(h); }
@@ -192,7 +233,7 @@ function build(p) {
       add('Shelf', 'shelf', box(dlim, L1, yS, bf, h, h + th), `In front of the coat cupboard · ${(FY - yS).toFixed(0)} cm usable`);
     } else add('Shelf', 'shelf', box(L0, L1, yS, bf, h, h + th), `${(FY - yS).toFixed(0)} cm usable`);
     // row above this board
-    const zb = h + th, zt = r + 1 < levels.length ? levels[r + 1] : CEIL;
+    const zb = h + th, zt = r + 1 < levels.length ? levels[r + 1] : hz;
     const P = posFor(r);
     // deep zone of this row starts and ends on an upright, so its edges hide behind them
     const xr0 = r + 1 < levels.length && deepOn ? xs(levels[r + 1]) : dlim;
@@ -206,13 +247,15 @@ function build(p) {
     rows.push({ zb, zt, P, deepFrom: deep ? xr : null });
     if (deep) {
       maxDeepTop = zt;
-      const pEnd = r === 0 && p.passage && xr <= L0 + 1 ? (P[0] ?? L0) : xr;
+      const pEnd = r === 0 && p.passage && xr <= L0 + 1 && p.deep <= 60 ? (P[0] ?? L0) : xr;
       if (pEnd > xr) add('Secret passage', 'passage', box(xr + 2, pEnd - 2, yDeep - 1.2, yDeep - 0.6, zb, zb + 0.6),
         `Open at the back: ${(pEnd - xr).toFixed(0)} × ${(zt - zb).toFixed(0)} cm, through to the space under the stair and the coat cupboard`);
       add('Back panel (under stair)', 'shelf', box(pEnd, dEnd, yDeep - 1.2, yDeep, zb, zt));
       if (xr <= L0 + 1) add('Side panel (under stair)', 'shelf', box(L0 - th, L0, yDeep - 1.2, 73, zb, zt));
       else if (!onUp(xr)) add('Side panel (under stair)', 'shelf', box(xr, xr + th, yDeep - 1.2, 73, zb, zt), 'Closes the deep part where the stair gets too low');
-      if (!onUp(dEnd)) add('Side panel (deep shelves / cupboard)', 'shelf', box(dEnd, dEnd + th, yDeep - 1.2, CW - th, zb, zt), 'Separates the deep shelves from the coat cupboard');
+      const tunnel = r === 0 && p.passage && p.deep > 60;
+      if (tunnel) add('Secret passage', 'passage', box(xr + 2, dEnd - 2, yDeep + 1, FY - 47, zb, zb + 0.6), `Tunnel behind the cabinets, ${(FY - 46 - yDeep).toFixed(0)} cm deep × ${(zt - zb).toFixed(0)} cm high, from the left cabinet to the coat cupboard`);
+      if (!onUp(dEnd) && !tunnel) add('Side panel (deep shelves / cupboard)', 'shelf', box(dEnd, dEnd + th, yDeep - 1.2, CW - th, zb, zt), 'Separates the deep shelves from the coat cupboard');
     }
     if (p.stairBack) {
       const a0 = deep ? xr : L1;
@@ -221,7 +264,7 @@ function build(p) {
     }
     P.forEach(x => {
       const dd = deep && x >= xr - 0.1 && x <= dEnd + 0.1;
-      add('Upright', 'shelf', box(x, x + th, dd ? yDeep : yS, r === 0 && p.baseDoors ? FY - 4.4 : FY, zb, zt));
+      add('Upright', 'shelf', box(x, x + th, dd ? (r === 0 && p.passage && p.deep > 60 ? FY - 46 : yDeep) : yS, r === 0 && p.baseDoors ? FY - 4.4 : FY, zb, zt));
     });
   });
   // bottom row: cabinet doors with a round finger hole, colours as in the inspiration photo
@@ -426,9 +469,61 @@ function build(p) {
   add("Basin (salle d'eau)", 'bath', box(bsx - 22, bsx + 22, sTop - 32, sTop, 78, 90), 'Small basin');
 
   }
+  // ---------- books on the shelves (optional) ----------
+  if (p.books) {
+    let sd = 7; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const PAL = [0x8c3b2e, 0x2f4a6b, 0xd8c9a3, 0x5e7d5a, 0x222222, 0xe7e2d6, 0xb5813a, 0x7a5c8a, 0xc8553d, 0x3d6e70, 0xf0d98c, 0x9aa5ad];
+    const maxD = FY - yS - 1.5;
+    rows.forEach((w, r) => {
+      if (r === 0 && p.baseDoors) return;
+      const H = w.zt - w.zb, ed = [L0, ...w.P.flatMap(x => [x, x + th]), L1];
+      for (let i = 0; i < ed.length; i += 2) {
+        const a = ed[i] + 0.6, b = ed[i + 1] - 0.6; if (b - a < 8) continue;
+        let x = a + rnd() * 1.5, stop = b - 0.5;
+        const deepC = w.deepFrom != null && a >= w.deepFrom - 0.5 && b <= dlim + 2.5;
+        const col = () => PAL[Math.floor(rnd() * PAL.length)];
+        if (deepC) {
+          // deep shelves: big books only - art and coffee-table books (often lying flat) and BDs
+          while (x < stop - 6) {
+            const flat = H < 33 || rnd() < 0.35;
+            if (flat) {
+              const bw = Math.min(stop - x - 0.5, 26 + rnd() * 8), d = Math.min(p.deep - 3, 24 + rnd() * 8); if (bw < 18) break;
+              let z = w.zb; for (let k = 0; k < 1 + Math.floor(rnd() * 4) && z + 3 < w.zt - 4; k++) { const t = 2 + rnd() * 3.5;
+                add('Art book', 'books', box(x + rnd() * 1.5, x + bw - rnd() * 2, FY - 1 - d + rnd() * 2, FY - 1, z, z + t), 'Art / coffee-table book', col()); z += t; }
+              x += bw + 1.5;
+            } else {
+              const bd = rnd() < 0.4, n = 3 + Math.floor(rnd() * 8);
+              for (let k = 0; k < n && x < stop; k++) {
+                const bh = Math.min(H - 1.5, bd ? 31.5 : 28 + rnd() * 7), t = bd ? 1.1 : 1.5 + rnd() * 3, d = Math.min(p.deep - 3, bd ? 24 : 23 + rnd() * 8);
+                if (x + t > stop) break;
+                add(bd ? 'BD' : 'Art book', 'books', box(x, x + t, FY - 1 - d, FY - 1, w.zb, w.zb + bh), bd ? 'BD' : 'Art book', bd ? PAL[(k + 3) % PAL.length] : col());
+                x += t + 0.05;
+              }
+              x += 1;
+            }
+          }
+          continue;
+        }
+        if (rnd() < 0.15) {                               // a small stack lying flat
+          let z = w.zb; const bw = Math.min(b - a - 2, 18 + rnd() * 8), d = Math.min(maxD, 14 + rnd() * 6);
+          for (let k = 0; k < 2 + Math.floor(rnd() * 4) && z + 4 < w.zt - 2; k++) { const t = 1.5 + rnd() * 2.5;
+            add('Book', 'books', box(x, x + bw - rnd() * 3, FY - 1 - d, FY - 1, z, z + t), 'Books', col()); z += t; }
+          x += bw + 1.5;
+        }
+        while (x < stop) {
+          const poche = H < 24 || rnd() < 0.3;
+          const bh = Math.min(H - 1.5, poche ? 17 + rnd() * 2 : 21 + rnd() * 10), t = poche ? 1.2 + rnd() * 2.3 : 1.8 + rnd() * 3.5;
+          const d = Math.min(maxD, poche ? 11 : 15 + rnd() * 8);
+          if (x + t > b) break;
+          add('Book', 'books', box(x, x + t, FY - 1 - d, FY - 1, w.zb, w.zb + bh), 'Books', col());
+          x += t + 0.05;
+        }
+      }
+    });
+  }
   for (const pt of parts) if (pt.name.startsWith('Riser')) { pt.col = p.riserCol; pt.info = 'Riser (contremarche) · painted yellow'; }
   const layoutUsed = rows.map((w, r) => ({ h: Math.round((w.zt - w.zb) * 10) / 10, n: CUS ? Math.round(+CUS[Math.min(r, CUS.length - 1)].n || 1) : (r === 0 && (p.baseDoors || p.passage) ? n0 : nb), s: CUS ? !!(CUS[Math.min(r, CUS.length - 1)].s) : !!(p.varied && r % 2 === 1) }));
-  return { stairInfo: { NR, R, G, pitch: Math.atan(R / G) * 180 / Math.PI, blondel: 2 * R + G }, shelfFront: FY, shelfLeft: L0, shelfRight: L1, layoutUsed, parts, C, levels, rows, allLevels, bws, deepTops, bw, zs, clear, RW, D0 };
+  return { stairInfo: { head: hz - R, cutJoists: [57, 126, 192, 256].filter(a => a < (V2 || BLD ? XA : C.TL) - 1).length, NR, R, G, pitch: Math.atan(R / G) * 180 / Math.PI, blondel: 2 * R + G }, shelfFront: FY, shelfLeft: L0, shelfRight: L1, layoutUsed, parts, C, levels, rows, allLevels, bws, deepTops, bw, zs, clear, RW, D0 };
 }
 
 const api = { C, build };

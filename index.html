@@ -21,7 +21,6 @@ h2{font-size:16px;margin:22px 0 8px;font-weight:700}
 <style>
 .app{min-height:100vh}
 .stage{position:relative;height:100vh;height:100dvh;background:var(--bg)}
-  .ver{position:absolute;left:16px;top:86px;display:flex;gap:6px;z-index:2}
 #ctlBtn{position:absolute;right:16px;top:14px;z-index:3;font-weight:700}
 #ctlBtn[aria-expanded=true]{visibility:hidden}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -41,8 +40,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <section class="stage">
   <div id="load">Loading 3D viewer…</div>
   <canvas id="view" aria-label="3D model of the staircase, steel and bookshelf"></canvas>
-  <div class="top"><h1>Stair 5th → 6th floor</h1><p id="sub">Walrave study: 15 risers of 19.8 cm, 43° · bookshelf framed by the posts · bathroom</p></div>
-  <div class="ver" role="group" aria-label="Stair version"><button type="button" data-s="walrave" aria-pressed="true">Walrave · 15 steps</button><button type="button" data-s="builder" aria-pressed="false">Builder · 11 steps</button></div>
+  <div class="top"><h1>Stair 5th → 6th floor</h1><p id="sub">Builder v2: 13 risers · beam from joist 1 to joist 4</p></div>
   <button type="button" id="ctlBtn" aria-controls="ctl" aria-expanded="false">Controls</button>
   <div id="pick" role="status"></div>
   <div id="dims" aria-hidden="true"></div>
@@ -98,11 +96,11 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
     <p class="note" id="rowsNote"></p>
   </div>
   <div id="autoCtl">
-  <div class="sl"><label for="deep">Depth under the stair</label><output id="deepO"></output><input id="deep" type="range" min="20" max="90" step="1" value="57"></div>
+  <div class="sl"><label for="deep">Depth under the stair</label><output id="deepO"></output><input id="deep" type="range" min="20" max="94" step="1" value="50"></div>
   <div class="sl"><label for="nRows">Open shelf rows above the cabinets</label><output id="nRowsO"></output><input id="nRows" type="range" min="3" max="12" step="1" value="7"></div>
   <div class="sl"><label for="bays">Compartments per row</label><output id="baysO"></output><input id="bays" type="range" min="2" max="6" step="1" value="4"></div>
   <div class="sl"><label for="baseH">Bottom cabinet height</label><output id="baseHO"></output><input id="baseH" type="range" min="38" max="61" step="1" value="50"></div>
-  <div class="layers"><label><input type="checkbox" id="showDims" checked> Show shelf heights</label><label><input type="checkbox" id="varied" checked> Varied heights, staggered uprights</label><label><input type="checkbox" id="baseDoors" checked> Sliding doors on the bottom row</label><label><input type="checkbox" id="passage" checked> Secret passage (bottom left)</label><label><input type="checkbox" id="stairBack" checked> Back panel on the stair side</label></div>
+  <div class="layers"><label><input type="checkbox" id="books"> With books</label><label><input type="checkbox" id="alignSteps" checked> Stair sits on the bookcase (your row layout)</label><label><input type="checkbox" id="showDims" checked> Show shelf heights</label><label><input type="checkbox" id="varied" checked> Varied heights, staggered uprights</label><label><input type="checkbox" id="baseDoors" checked> Sliding doors on the bottom row</label><label><input type="checkbox" id="passage" checked> Secret passage (bottom left)</label><label><input type="checkbox" id="stairBack" checked> Back panel on the stair side</label></div>
   </div>
   <p class="note" id="shelfNote"></p>
 
@@ -114,17 +112,18 @@ ul{padding-left:18px;margin:6px 0}li{margin:4px 0}
 
   <h2>What the model assumes</h2>
   <ul>
-    <li>Rise 297 cm floor to floor, ceiling 268 cm, opening 286 × 73 cm, as in the Walrave study (variant of 15 risers, 2 IPE 100 posts).</li>
-    <li>The drawing shows 3 winders and 10 straight treads (13 treads). 15 risers need 14 treads, so I added a starter step in front of the quarter turn.</li>
-    <li>The winders follow the lines in the drawing. The study says to balance them and trace them on the wall first, so expect them to shift.</li>
-    <li>HEA trimmer spans post to post, as in Walrave's 2-post drawing. What carries the 73 cm of floor edge over the winders, between the left post and the party wall, still needs confirming with him.</li>
-    <li>Séjour taken from the plan: 387 × 500 cm, ceiling 268 cm under the slab (2.71 m on the original plan). The entrance door is 83 × 204 cm in the load-bearing wall, 5 cm from the bedroom partition, so 100 cm from the far post to the partition. Windows placed from the plan, sill and head heights guessed.</li>
-    <li>Stair underside taken 32 cm below the nosing line. The deep shelves stop 1 cm under it. The bookshelf front is 97 cm from the wall, in line with the nosing of the first step.</li>
+    <li>Builder v2 (approximate, from his drawing): 13 risers of 22.8 cm, treads 25.1 cm, 2.97 m floor to floor (measured 2.947 m + 2.4 cm parquet). Two straight steps come out into the séjour, then 3 winders and 7 straight treads along the wall. The stair stops at about 2.55 m, against joist 4, so joist 4 stays whole.</li>
+    <li>The room side of the entry steps is closed with a panel following the steps.</li>
+    <li>The winders follow the lines in the builder's plan; the final balancing is his.</li>
+    <li>Steel: HEA 100 under the cut joists, from joist 1 (57 cm) to joist 4 (261 cm), carrying joists 1–3 where they are cut. One IPE 100 post under joist 4, clad as a full-height upright of the bookshelf. There is no post at the joist 1 end because the entry steps pass there: how that end is supported is to confirm with Walrave.</li>
+    <li>Séjour taken from the plan: 387 × 500 cm, ceiling 2.708 m (measured; 2.71 m on the original plan). The entrance door is 83 × 204 cm in the load-bearing wall, 5 cm from the bedroom partition, so the entrance area between the end of the bookshelf (at the post under joist 4) and the partition is about 1.25 m wide. Windows placed from the plan, sill and head heights guessed.</li>
+    <li>The stair sits on the bookcase, so its underside follows the steps and each row goes deep (50 cm by default) as soon as the stair above allows. Rows from the bottom: cabinets, then 45, 42 and 26 cm, two rows of 29 cm, and the last row takes what is left under the beam. Behind the deep shelves the space stays open to the coat cupboard, with the secret passage behind the bottom-left cabinet. Untick it for the earlier sloped underside and automatic rows.</li>
     <li>Rest of the flat: walls traced from the surveyed plan (accurate to a few cm), ceilings left off so you can see in.</li>
     <li>Bathroom (old kitchen + WC): bath 170 × 70 across the courtyard wall under the windows, with a 10 cm ledge of flat tiles between the wall and the bath at rim height, shower over it on the end wall, a wooden worktop at 90 cm, 62 cm deep, running from the bath-end wall to the door wall over the washing machine, with a countertop basin, as in the sketch. Under it, three wooden doors with small brass knobs; the washing machine stays open at the door end. Glazed 10 × 10 cm tiles to 2.10 m around the bath (window wall, shower wall and the left wall up to the low wall), with the relief row second from the top (1.90–2.00 m); the rest of the walls are painted. Bath front 6 tiles high, relief row second from the top. The low wall at the bath end and the shelf behind the basin are both tiled, 10 cm deep and 1.10 m high; the shelf is a tiled upstand built on the worktop (90 to 110 cm, two tiles), so the worktop and cabinets go right back to the wall (3 tiles above the vanity top), with no wood. Small high window (30 cm, 2.28 to 2.58 m, its top level with the big window) over the shower end, above the tiles; the main window is tall (1.05 to 2.58 m), so the tiles stop at its sill and run to 2.10 m on either side. </li>
     <li>Kitchen (old bedroom) from the IKEA plan: L-shaped run along the outer wall and the load-bearing wall, oven with the hob above, dishwasher, sink, 60 cm splashback all along with a 20 cm shelf on top, hood over the hob. The opening to the séjour is 1.80 m at the window end. A fridge column (60 × 65 × 200) closes the run along the load-bearing wall, before the door. At the window end: open oak shelves with a rounded end and the worktop following the curve. Unit fronts in the same ochre as the stair risers and the middle sliding door.</li>
     <li>Salle d'eau: WC, small basin and a storage cupboard placed from your new plan. The bathroom WC is gone and the washing machine sits in the corner by the door.</li>
-    <li>Not drawn: the existing joists (to be cut back), the Placoflam 1 h fire protection, the flooring.</li>
+    <li>Existing steel joists measured on site: 14 cm high, underside at 2.737 m, at 57–62, 126–131, 192–197 and 256–261 cm from the party wall, running from the window wall to the load-bearing wall. The 2.86 m opening of the first study would have cut all four; the builder's shorter stairs stop at joist 4 and keep it whole. The HEA 100 sits under the cut joists (underside at 2.64 m, about 7 cm below the 2.708 m ceiling) and is cased in plasterboard; the bookshelf stops under it.</li>
+    <li>Not drawn: the Placoflam 1 h fire protection, the flooring.</li>
   </ul>
 </aside>
 </div>
@@ -145,10 +144,12 @@ const GROUPS = {
   stair:   { label: 'Stair',          col: 0xb98450, op: 1,    on: true },
   shelf:   { label: 'Bookshelf',      col: 0xd9a46a, op: 1,    on: true },
   cupboard:{ label: 'Coat cupboard',  col: 0xd2a06a, op: 1,    on: true },
+  books:   { parent: 'shelf', col: 0x8c3b2e, op: 1, on: true, noEdge: true },
   passage: { label: 'Passage marker', col: 0xff4f00, op: 1,    on: true },
   baby:    { label: 'Little one',     col: 0xf2c7a5, op: 1,    on: true },
   coats:   { label: 'Coats',          col: 0x55606e, op: 1,    on: true },
   door:    { label: 'Entrance door',  col: 0x8c6a4a, op: 1,    on: true },
+  joists:  { label: 'Existing joists', col: 0x5d4a3a, op: 1,  on: true },
   steel:   { label: 'Steel',          col: 0xff4f00, op: 1,    on: true },
   slab:    { label: '6th floor slab', col: 0xb9bcc2, op: 0.35, on: true },
   walls:   { label: 'Walls',          col: 0xd3d5d9, op: 0.22, on: true },
@@ -171,7 +172,7 @@ const drawFigs = si => { const okB = si.blondel >= 60 && si.blondel <= 64;
   ['297 cm', 'floor to floor'], [`${si.NR} × ${si.R.toFixed(1)}`, 'risers (cm)'],
   [`${si.G.toFixed(1)} cm`, 'going (giron)'], [`${si.blondel.toFixed(1)} cm`, 'stride 2h + g (60–64)', okB ? 'ok' : 'bad'],
   [`${si.pitch.toFixed(1)}°`, 'pitch', si.pitch > 45 ? 'bad' : ''], ['73 cm', 'stair width'],
-  ['286 × 73', 'floor opening (cm)'], [`${(C.CEIL - si.R).toFixed(0)} cm`, 'headroom at the first step'],
+  [`${si.cutJoists} of 4`, 'existing joists cut'], [`${si.head.toFixed(0)} cm`, 'headroom under the beam, first step'],
 ].map(([b, s, c]) => `<div class="${c || ''}"><b>${b}</b><span>${s}</span></div>`).join(''); };
 
 // layers UI
@@ -234,8 +235,7 @@ function geomOf(tris) {
   for (const t of tris) for (const v of t) { a[i++] = v[0]; a[i++] = v[1]; a[i++] = v[2]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals(); return g;
 }
-let meshes = [], dimPts = [], stairV = 'walrave';
-document.querySelector('.ver').addEventListener('click', e => { const v = e.target.dataset.s; if (!v) return; stairV = v; document.querySelectorAll('.ver button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === v)); rebuild(); });
+let meshes = [], dimPts = [], stairV = 'builder2';
 let layMode = 'auto', custom = null;
 try { const v = JSON.parse(localStorage.getItem('flat3d.layout') || 'null'); if (Array.isArray(v) && v.length) { custom = v; } if (localStorage.getItem('flat3d.layMode') === 'custom' && custom) layMode = 'custom'; } catch (e) {}
 const saveLay = () => { try { localStorage.setItem('flat3d.layout', JSON.stringify(custom)); localStorage.setItem('flat3d.layMode', layMode); } catch (e) {} };
@@ -265,7 +265,7 @@ $('#rowAdd').addEventListener('click', () => { if (!custom) return; custom.splic
 $('#rowReset').addEventListener('click', () => { custom = null; rebuild(true); });
 document.querySelectorAll('input[name=lay]').forEach(r => r.addEventListener('change', () => { layMode = document.querySelector('input[name=lay]:checked').value; saveLay(); rebuild(); }));
 function rebuild() {
-  const p = { stair: stairV, layout: layMode === 'custom' && custom ? custom : null, deep: +$('#deep').value, nRows: +$('#nRows').value, bays: +$('#bays').value, stairBack: $('#stairBack').checked, varied: $('#varied').checked, passage: $('#passage').checked, baseDoors: $('#baseDoors').checked, baseH: +$('#baseH').value, cupL: +$('#cupL').value, wallDist: +$('#wallDist').value, cupDoors: $('#cupDoors').checked };
+  const p = { books: $('#books').checked, alignSteps: $('#alignSteps').checked, stair: stairV, layout: layMode === 'custom' && custom ? custom : null, deep: +$('#deep').value, nRows: +$('#nRows').value, bays: +$('#bays').value, stairBack: $('#stairBack').checked, varied: $('#varied').checked, passage: $('#passage').checked, baseDoors: $('#baseDoors').checked, baseH: +$('#baseH').value, cupL: +$('#cupL').value, wallDist: +$('#wallDist').value, cupDoors: $('#cupDoors').checked };
   $('#cupLO').textContent = p.cupL + ' cm'; $('#baseHO').textContent = p.baseH + ' cm'; $('#wallDistO').textContent = p.wallDist + ' cm';
   $('#deepO').textContent = p.deep + ' cm'; $('#nRowsO').textContent = p.nRows; $('#baysO').textContent = p.bays;
   for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); }
@@ -279,7 +279,7 @@ function rebuild() {
   for (const part of r.parts) {
     const g = geomOf(part.tris);
     const m = new THREE.Mesh(g, part.col != null ? colMat(part.col) : mats[part.group]); m.userData = part; groups[part.group].add(m); meshes.push(m);
-    if (GROUPS[part.group].op >= 1) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), ['tile'].includes(part.group) ? edgeClip : edgeMat); m.add(e); }
+    if (GROUPS[part.group].op >= 1 && !GROUPS[part.group].noEdge) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), ['tile'].includes(part.group) ? edgeClip : edgeMat); m.add(e); }
   }
   const gaps = r.rows.map(w => w.zt - w.zb), up = gaps.slice(1);
   $('#shelfNote').textContent = `${r.levels.length} shelves running the full width.` + (p.baseDoors ? ` Bottom row: cabinets ${(r.bws[0] ? (199 / r.bws[0]).toFixed(0) : "")} cm wide × ${gaps[0].toFixed(0)} cm high with coloured sliding doors` + (p.passage ? ', the left one hiding the secret passage.' : '.') : '') + ` Above: openings from ${Math.min(...up).toFixed(0)} to ${Math.max(...up).toFixed(0)} cm. ` + (Math.max(...up.slice(1)) > 30.5 ? ' Some shallow rows are over 30 cm: add a row.' : ' The shallow rows are 30 cm or less.') + `` + (p.varied ? ` Every other row is shifted by half a compartment (${r.bw.toFixed(0)} cm), like brickwork.` : '');
@@ -287,10 +287,10 @@ function rebuild() {
   dimPts = r.rows.map((w, i) => ({ v: new THREE.Vector3(r.shelfRight + 10, (w.zb + w.zt) / 2, r.shelfFront + 2), t: `${(w.zt - w.zb).toFixed(0)} cm${i === 0 && p.baseDoors ? ' · cabinets' : ''}` }));
   $('#dims').innerHTML = dimPts.map(d => `<span>${d.t}</span>`).join('');
   drawFigs(r.stairInfo); const si = r.stairInfo;
-  $('#sub').textContent = `${stairV === 'builder' ? "Builder's drawing (approximate)" : 'Walrave study'}: ${si.NR} risers of ${si.R.toFixed(1)} cm, ${si.pitch.toFixed(0)}° · stride ${si.blondel.toFixed(0)} cm (comfortable 60–64)`;
+  $('#sub').textContent = `Builder v2: ${si.NR} risers of ${si.R.toFixed(1)} cm, treads ${si.G.toFixed(1)} cm, ${si.pitch.toFixed(0)}° · beam from joist 1 to joist 4, post under joist 4`;
   picked = null; $('#pick').style.display = 'none';
 }
-['deep', 'nRows', 'bays', 'stairBack', 'varied', 'passage', 'baseDoors', 'baseH', 'cupL', 'wallDist', 'cupDoors'].forEach(id => $('#' + id).addEventListener('input', rebuild));
+['books', 'alignSteps', 'deep', 'nRows', 'bays', 'stairBack', 'varied', 'passage', 'baseDoors', 'baseH', 'cupL', 'wallDist', 'cupDoors'].forEach(id => $('#' + id).addEventListener('input', rebuild));
 $('#layers').addEventListener('change', e => { const k = e.target.dataset.g; if (!k) return; groups[k].visible = e.target.checked; for (const c in GROUPS) if (GROUPS[c].parent === k) groups[c].visible = e.target.checked; });
 
 // views
